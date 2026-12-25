@@ -163,7 +163,7 @@ function playLoudAlert(sym, side) {
   if (selectedTone === "voice" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
     const pairName = sym === "XAUTUSD" ? "Gold" : "Bitcoin";
-    const u = new SpeechSynthesisUtterance(`Alert! ${pairName} ${side} Signal Ready! Check chart now!`);
+    const lotsSpk = sym === "XAUTUSD" ? Math.max(1, Math.floor((cap * 0.15 * 75) / ((prices.XAUTUSD || 3630) * 0.01))) : Math.max(1, Math.floor((cap * 0.15 * 75) / ((prices.BTCUSD || 50000) * 0.001))); const u = new SpeechSynthesisUtterance(`Alert! ${pairName} ${side} Signal Ready! Execute ${lotsSpk} lots now!`);
     u.volume = 1.0; u.rate = 1.05; u.pitch = 1.1;
     window.speechSynthesis.speak(u);
   }
