@@ -10,36 +10,50 @@
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { width:100%; height:100dvh; background:#060910; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; overflow:hidden; display:flex; flex-direction:column; }
-  .topbar { background:#0d1320; border-bottom:1px solid #1e293b; padding:7px 10px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; gap:6px; }
-  .capbar { background:#09111e; border-bottom:1px solid #1e293b; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; font-size:11.5px; }
-  .tabs { display:flex; gap:6px; padding:6px 10px; background:#070b12; border-bottom:1px solid #1e293b; flex-shrink:0; }
-  .tab { flex:1; text-align:center; padding:6px; border-radius:6px; font-weight:bold; font-size:12px; background:#0d1320; border:1px solid #1e293b; color:#94a3b8; cursor:pointer; }
+  .topbar { background:#0d1320; border-bottom:1px solid #1e293b; padding:6px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; gap:4px; }
+  .sndbar { background:#080e1a; border-bottom:1px solid #1e293b; padding:5px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; gap:5px; }
+  select { background:#0f172a; color:#facc15; border:1px solid #334155; border-radius:5px; padding:4px 6px; font-size:11px; font-weight:bold; flex:1; }
+  .capbar { background:#09111e; border-bottom:1px solid #1e293b; padding:5px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; font-size:11px; }
+  .tabs { display:flex; gap:6px; padding:5px 8px; background:#070b12; border-bottom:1px solid #1e293b; flex-shrink:0; }
+  .tab { flex:1; text-align:center; padding:5px; border-radius:6px; font-weight:bold; font-size:12px; background:#0d1320; border:1px solid #1e293b; color:#94a3b8; cursor:pointer; }
   .tab.active { background:#172554; border-color:#38bdf8; color:#fff; }
-  .chart-wrap { flex:1; position:relative; width:100%; min-height:180px; background:#060910; }
+  .chart-wrap { flex:1; position:relative; width:100%; min-height:170px; background:#060910; }
   canvas { width:100%; height:100%; display:block; }
   .tf-row { position:absolute; top:8px; left:8px; display:flex; gap:5px; z-index:5; }
   .tf-btn { background:rgba(13,19,32,0.88); border:1px solid #334155; color:#cbd5e1; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:bold; }
   .tf-btn.active { background:#38bdf8; color:#000; border-color:#38bdf8; }
   .fs-btn { position:absolute; top:8px; right:8px; background:rgba(13,19,32,0.88); border:1px solid #facc15; color:#facc15; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:bold; z-index:5; }
-  .hud-bottom { background:#0d1320; border-top:1px solid #1e293b; padding:9px 10px; flex-shrink:0; display:flex; flex-direction:column; gap:6px; }
+  .hud-bottom { background:#0d1320; border-top:1px solid #1e293b; padding:8px 10px; flex-shrink:0; display:flex; flex-direction:column; gap:5px; }
   .row { display:flex; justify-content:space-between; align-items:center; }
   .bar-bg { background:#060910; height:7px; border-radius:4px; overflow:hidden; }
   .bar-fill { height:100%; transition:width 0.3s; }
-  .plan-box { background:#070b12; border:1px solid #1e293b; border-radius:6px; padding:7px 9px; font-size:11.5px; line-height:1.4; color:#cbd5e1; }
+  .plan-box { background:#070b12; border:1px solid #1e293b; border-radius:6px; padding:6px 8px; font-size:11px; line-height:1.4; color:#cbd5e1; }
 </style>
 </head>
-<body onclick="unlockAudio()">
+<body onclick="unlockAll()">
   <div class="topbar">
-    <b style="color:#facc15;font-size:12.5px;">🏆 DELTA MOBILE HUD</b>
-    <div style="display:flex;align-items:center;gap:6px;">
-      <button id="snd-btn" onclick="toggleSound(event)" style="background:#f59e0b;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10.5px;">🔕 Tap Sound</button>
+    <b style="color:#facc15;font-size:12px;">🏆 DELTA MOBILE HUD</b>
+    <div style="display:flex;align-items:center;gap:5px;">
+      <span id="wake-badge" style="font-size:10px;color:#00e699;font-weight:bold;">☀️ Awake</span>
       <span id="clk" style="color:#38bdf8;font-size:10.5px;font-weight:bold;">--:--:--</span>
     </div>
   </div>
 
+  <!-- Loud Tone Selector + Test Button -->
+  <div class="sndbar">
+    <select id="tone-sel" onchange="saveTone()">
+      <option value="siren">🚨 Loud Police Siren (4s)</option>
+      <option value="bell">🔔 High Trading Bell (3.5s)</option>
+      <option value="radar">📣 Urgent Radar Alarm (4s)</option>
+      <option value="voice">🗣️ Loud Voice Alert (Speak)</option>
+    </select>
+    <button onclick="testLoudSound(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:4px 9px;font-weight:bold;font-size:11px;">▶ Test</button>
+    <button id="snd-btn" onclick="toggleSound(event)" style="background:#f59e0b;color:#000;border:none;border-radius:5px;padding:4px 8px;font-weight:bold;font-size:11px;">🔕 Tap ON</button>
+  </div>
+
   <div class="capbar">
     <span id="cap-txt" style="color:#00e699;font-weight:bold;">Bal: $373.91 | 15%: $56.09 (75x)</span>
-    <button onclick="editCap()" style="background:#00e699;color:#000;border:none;border-radius:5px;padding:3px 8px;font-weight:bold;font-size:11px;">Edit Bal</button>
+    <button onclick="editCap()" style="background:#00e699;color:#000;border:none;border-radius:5px;padding:3px 8px;font-weight:bold;font-size:10.5px;">Edit Bal</button>
   </div>
 
   <div class="tabs">
@@ -59,16 +73,16 @@
 
   <div class="hud-bottom">
     <div class="row">
-      <b id="hud-title" style="color:#facc15;font-size:12.5px;">BTCUSD [5m+15m+1H]</b>
-      <span id="hud-badge" style="font-size:11px;padding:2px 8px;border-radius:10px;background:#1e293b;font-weight:bold;">Scanning...</span>
+      <b id="hud-title" style="color:#facc15;font-size:12px;">BTCUSD [5m+15m+1H]</b>
+      <span id="hud-badge" style="font-size:10.5px;padding:2px 8px;border-radius:10px;background:#1e293b;font-weight:bold;">Scanning...</span>
     </div>
-    <div class="row" style="font-size:11.5px;color:#94a3b8;">
+    <div class="row" style="font-size:11px;color:#94a3b8;">
       <span id="hud-tfs">5m/15m/1H: --</span>
       <span id="hud-ema">EMA20 Gap: --</span>
-      <span id="hud-rsi">RSI-14: --</span>
+      <span id="hud-rsi">RSI: --</span>
     </div>
     <div class="bar-bg"><div id="hud-bar" class="bar-fill" style="width:35%;background:#38bdf8;"></div></div>
-    <div id="hud-plan" class="plan-box">Tap anywhere on screen to enable live mobile sound alerts!</div>
+    <div id="hud-plan" class="plan-box">Tap anywhere or press '▶ Test' to activate high-volume siren alerts!</div>
   </div>
 
 <script>
@@ -76,10 +90,30 @@ const ENDPOINTS = ["https://" + "api.india." + "delta.exchange", "https://" + "c
 const SYMS = ["BTCUSD", "XAUTUSD"];
 let curSym = "BTCUSD", curTf = "5m";
 let cap = parseFloat(localStorage.getItem("mCapUsd") || "373.91");
+let selectedTone = localStorage.getItem("mAlertTone") || "siren";
 let prices = {}, candles = {};
-let audioCtx = null, soundEnabled = true, lastAlertKey = {};
+let audioCtx = null, soundEnabled = true, lastAlertKey = {}, wakeLock = null;
 
-function unlockAudio() {
+document.getElementById("tone-sel").value = selectedTone;
+
+function saveTone() {
+  selectedTone = document.getElementById("tone-sel").value;
+  localStorage.setItem("mAlertTone", selectedTone);
+}
+
+async function requestWakeLock() {
+  try {
+    if ("wakeLock" in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      document.getElementById("wake-badge").textContent = "☀️ Screen Awake";
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") requestWakeLock(); });
+
+function unlockAll() {
+  requestWakeLock();
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) audioCtx = new AC();
@@ -94,64 +128,114 @@ function updateSoundBtn() {
   if (!soundEnabled) {
     b.textContent = "🔕 Muted"; b.style.background = "#334155"; b.style.color = "#fff";
   } else if (audioCtx && audioCtx.state === "running") {
-    b.textContent = "🔔 Sound ON"; b.style.background = "#00e699"; b.style.color = "#000";
+    b.textContent = "🔔 LOUD ON"; b.style.background = "#00e699"; b.style.color = "#000";
   } else {
-    b.textContent = "🔕 Tap Sound"; b.style.background = "#f59e0b"; b.style.color = "#000";
+    b.textContent = "🔕 Tap ON"; b.style.background = "#f59e0b"; b.style.color = "#000";
   }
 }
 
 function toggleSound(e) {
   if (e) e.stopPropagation();
-  unlockAudio();
+  unlockAll();
   soundEnabled = !soundEnabled;
-  if (soundEnabled) playAlertTone("BUY");
+  if (soundEnabled) playLoudAlert("BTCUSD", "BUY");
   updateSoundBtn();
 }
 
-function playAlertTone(side) {
+function testLoudSound(e) {
+  if (e) e.stopPropagation();
+  soundEnabled = true;
+  unlockAll();
+  playLoudAlert(curSym, "BUY");
+  updateSoundBtn();
+}
+
+function playLoudAlert(sym, side) {
   if (!soundEnabled) return;
-  unlockAudio();
+  unlockAll();
+
+  // Long high-intensity vibration pattern
+  if (navigator.vibrate) {
+    navigator.vibrate([500, 150, 500, 150, 700, 150, 700]);
+  }
+
+  // Option 4: Loud Spoken Voice Alert + Chime
+  if (selectedTone === "voice" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const pairName = sym === "XAUTUSD" ? "Gold" : "Bitcoin";
+    const u = new SpeechSynthesisUtterance(`Alert! ${pairName} ${side} Signal Ready! Check chart now!`);
+    u.volume = 1.0; u.rate = 1.05; u.pitch = 1.1;
+    window.speechSynthesis.speak(u);
+  }
+
   if (!audioCtx) return;
-  const notes = side === "BUY" ? [523.25, 659.25, 783.99, 1046.5] : [880, 698.46, 523.25, 392.0];
-  notes.forEach((freq, idx) => {
+  const now = audioCtx.currentTime;
+
+  if (selectedTone === "siren" || selectedTone === "voice") {
+    // 4-second high-volume rising & falling emergency siren
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = side === "BUY" ? "triangle" : "sawtooth";
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.14);
-    gain.gain.setValueAtTime(0.28, audioCtx.currentTime + idx * 0.14);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.14 + 0.13);
+    osc.type = "sawtooth";
+    gain.gain.setValueAtTime(0.85, now);
+    for (let i = 0; i < 4; i++) {
+      osc.frequency.setValueAtTime(680, now + i * 1.0);
+      osc.frequency.linearRampToValueAtTime(1450, now + i * 1.0 + 0.5);
+      osc.frequency.linearRampToValueAtTime(680, now + i * 1.0 + 0.98);
+    }
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 4.0);
     osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(audioCtx.currentTime + idx * 0.14);
-    osc.stop(audioCtx.currentTime + idx * 0.14 + 0.14);
-  });
-  if (navigator.vibrate) {
-    navigator.vibrate(side === "BUY" ? [200, 100, 200] : [300, 100, 300, 100, 300]);
+    osc.start(now); osc.stop(now + 4.0);
+  } else if (selectedTone === "bell") {
+    // 3.5-second high-pitch ringing trading floor bells (6 loud strikes)
+    const freqs = side === "BUY" ? [1046.5, 1318.5, 1568.0, 1318.5, 1568.0, 2093.0] : [1568.0, 1318.5, 1046.5, 1318.5, 1046.5, 784.0];
+    freqs.forEach((f, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(f, now + idx * 0.55);
+      gain.gain.setValueAtTime(0.95, now + idx * 0.55);
+      gain.gain.exponentialRampToValueAtTime(0.005, now + idx * 0.55 + 0.52);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.55); osc.stop(now + idx * 0.55 + 0.54);
+    });
+  } else if (selectedTone === "radar") {
+    // 4-second urgent high-frequency radar pulses
+    for (let i = 0; i < 8; i++) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(side === "BUY" ? 1350 : 980, now + i * 0.48);
+      gain.gain.setValueAtTime(0.75, now + i * 0.48);
+      gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.48 + 0.35);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.48); osc.stop(now + i * 0.48 + 0.36);
+    }
   }
 }
 
 function goFullScreen() {
-  unlockAudio();
+  unlockAll();
   const el = document.documentElement;
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
   else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
 }
 
 function setSym(s) {
-  unlockAudio();
+  unlockAll();
   curSym = s;
   SYMS.forEach(x => document.getElementById("tab-" + x).classList.toggle("active", x === s));
   render();
 }
 
 function setTf(t) {
-  unlockAudio();
+  unlockAll();
   curTf = t;
   ["5m", "15m", "1h"].forEach(x => document.getElementById("tf-" + x).classList.toggle("active", x === t));
   render();
 }
 
 function editCap() {
-  unlockAudio();
+  unlockAll();
   const v = prompt("Apna Delta Homepage Balance (USDT) dalein:", cap.toFixed(2));
   if (v && !isNaN(parseFloat(v)) && parseFloat(v) > 0) {
     cap = parseFloat(v);
@@ -292,7 +376,7 @@ function checkSignalAlert(sym, a5, p, b5, aligned, rsi, pad) {
 
   if (bullTrig || bearTrig) {
     lastAlertKey[sym] = sc.time;
-    playAlertTone(bullTrig ? "BUY" : "SELL");
+    playLoudAlert(sym, bullTrig ? "BUY" : "SELL");
   }
 }
 
@@ -307,7 +391,6 @@ function render() {
   if (prices.BTCUSD) document.getElementById("tp-BTCUSD").textContent = "$" + prices.BTCUSD.toFixed(1);
   if (prices.XAUTUSD) document.getElementById("tp-XAUTUSD").textContent = "$" + prices.XAUTUSD.toFixed(2);
 
-  // Check background alerts for both BTCUSD & XAUTUSD
   for (const s of SYMS) {
     const pS = prices[s], a5S = candles[s + "_5m"], a15S = candles[s + "_15m"], a1hS = candles[s + "_1h"];
     if (pS && a5S && a15S && a1hS) {
