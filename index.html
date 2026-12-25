@@ -10,7 +10,7 @@
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { width:100%; height:100dvh; background:#060910; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; overflow:hidden; display:flex; flex-direction:column; }
-  .topbar { background:#0d1320; border-bottom:1px solid #1e293b; padding:7px 10px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+  .topbar { background:#0d1320; border-bottom:1px solid #1e293b; padding:7px 10px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; gap:6px; }
   .capbar { background:#09111e; border-bottom:1px solid #1e293b; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; font-size:11.5px; }
   .tabs { display:flex; gap:6px; padding:6px 10px; background:#070b12; border-bottom:1px solid #1e293b; flex-shrink:0; }
   .tab { flex:1; text-align:center; padding:6px; border-radius:6px; font-weight:bold; font-size:12px; background:#0d1320; border:1px solid #1e293b; color:#94a3b8; cursor:pointer; }
@@ -28,10 +28,13 @@
   .plan-box { background:#070b12; border:1px solid #1e293b; border-radius:6px; padding:7px 9px; font-size:11.5px; line-height:1.4; color:#cbd5e1; }
 </style>
 </head>
-<body>
+<body onclick="unlockAudio()">
   <div class="topbar">
-    <b style="color:#facc15;font-size:13px;">🏆 DELTA FULL-SCREEN HUD</b>
-    <span id="clk" style="color:#38bdf8;font-size:11px;font-weight:bold;">Connecting...</span>
+    <b style="color:#facc15;font-size:12.5px;">🏆 DELTA MOBILE HUD</b>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button id="snd-btn" onclick="toggleSound(event)" style="background:#f59e0b;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10.5px;">🔕 Tap Sound</button>
+      <span id="clk" style="color:#38bdf8;font-size:10.5px;font-weight:bold;">--:--:--</span>
+    </div>
   </div>
 
   <div class="capbar">
@@ -65,7 +68,7 @@
       <span id="hud-rsi">RSI-14: --</span>
     </div>
     <div class="bar-bg"><div id="hud-bar" class="bar-fill" style="width:35%;background:#38bdf8;"></div></div>
-    <div id="hud-plan" class="plan-box">Loading live candles & sniper entry zone...</div>
+    <div id="hud-plan" class="plan-box">Tap anywhere on screen to enable live mobile sound alerts!</div>
   </div>
 
 <script>
@@ -74,26 +77,81 @@ const SYMS = ["BTCUSD", "XAUTUSD"];
 let curSym = "BTCUSD", curTf = "5m";
 let cap = parseFloat(localStorage.getItem("mCapUsd") || "373.91");
 let prices = {}, candles = {};
+let audioCtx = null, soundEnabled = true, lastAlertKey = {};
+
+function unlockAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  updateSoundBtn();
+}
+
+function updateSoundBtn() {
+  const b = document.getElementById("snd-btn");
+  if (!b) return;
+  if (!soundEnabled) {
+    b.textContent = "🔕 Muted"; b.style.background = "#334155"; b.style.color = "#fff";
+  } else if (audioCtx && audioCtx.state === "running") {
+    b.textContent = "🔔 Sound ON"; b.style.background = "#00e699"; b.style.color = "#000";
+  } else {
+    b.textContent = "🔕 Tap Sound"; b.style.background = "#f59e0b"; b.style.color = "#000";
+  }
+}
+
+function toggleSound(e) {
+  if (e) e.stopPropagation();
+  unlockAudio();
+  soundEnabled = !soundEnabled;
+  if (soundEnabled) playAlertTone("BUY");
+  updateSoundBtn();
+}
+
+function playAlertTone(side) {
+  if (!soundEnabled) return;
+  unlockAudio();
+  if (!audioCtx) return;
+  const notes = side === "BUY" ? [523.25, 659.25, 783.99, 1046.5] : [880, 698.46, 523.25, 392.0];
+  notes.forEach((freq, idx) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = side === "BUY" ? "triangle" : "sawtooth";
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.14);
+    gain.gain.setValueAtTime(0.28, audioCtx.currentTime + idx * 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.14 + 0.13);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + idx * 0.14);
+    osc.stop(audioCtx.currentTime + idx * 0.14 + 0.14);
+  });
+  if (navigator.vibrate) {
+    navigator.vibrate(side === "BUY" ? [200, 100, 200] : [300, 100, 300, 100, 300]);
+  }
+}
 
 function goFullScreen() {
+  unlockAudio();
   const el = document.documentElement;
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
   else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
 }
 
 function setSym(s) {
+  unlockAudio();
   curSym = s;
   SYMS.forEach(x => document.getElementById("tab-" + x).classList.toggle("active", x === s));
   render();
 }
 
 function setTf(t) {
+  unlockAudio();
   curTf = t;
   ["5m", "15m", "1h"].forEach(x => document.getElementById("tf-" + x).classList.toggle("active", x === t));
   render();
 }
 
 function editCap() {
+  unlockAudio();
   const v = prompt("Apna Delta Homepage Balance (USDT) dalein:", cap.toFixed(2));
   if (v && !isNaN(parseFloat(v)) && parseFloat(v) > 0) {
     cap = parseFloat(v);
@@ -183,7 +241,6 @@ function drawChart(arr, dec) {
   const gy = v => h - 18 - ((v - lo) / (hi - lo)) * (h - 36);
   const sw = (w - 58) / vis.length;
 
-  // Grid & Price Axis
   ctx.strokeStyle = "#131c2e"; ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     const y = 18 + (i * (h - 36)) / 4;
@@ -193,7 +250,6 @@ function drawChart(arr, dec) {
     ctx.fillText(val.toFixed(dec), w - 52, y + 3);
   }
 
-  // Candlesticks
   vis.forEach((c, i) => {
     const x = Math.round(4 + i * sw + sw / 2);
     const up = c.close >= c.open;
@@ -206,7 +262,6 @@ function drawChart(arr, dec) {
     ctx.fillRect(x - bw / 2, top, bw, bh);
   });
 
-  // EMA-9 (Blue) & EMA-20 (Yellow)
   [[e9Full, "#38bdf8"], [e20Full, "#facc15"]].forEach(([ser, col]) => {
     ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
     ser.forEach((v, i) => {
@@ -216,7 +271,6 @@ function drawChart(arr, dec) {
     ctx.stroke();
   });
 
-  // Live Price Tag
   const lastP = vis[vis.length - 1].close;
   const ly = gy(lastP);
   ctx.fillStyle = "#38bdf8"; ctx.fillRect(w - 54, ly - 8, 54, 16);
@@ -224,7 +278,26 @@ function drawChart(arr, dec) {
   ctx.fillText(lastP.toFixed(dec), w - 51, ly + 3);
 }
 
+function checkSignalAlert(sym, a5, p, b5, aligned, rsi, pad) {
+  if (!aligned || a5.length < 25) return;
+  const sc = a5[a5.length - 2];
+  if (lastAlertKey[sym] === sc.time) return;
+  const closed = a5.slice(0, -1);
+  const e9 = calcEmaSeries(closed, 9).slice(-1)[0];
+  const e20 = calcEmaSeries(closed, 20).slice(-1)[0];
+  const r3 = closed.slice(-3);
+
+  const bullTrig = b5 && r3.some(c => c.low <= Math.max(e9, e20) + pad * 0.25) && (rsi >= 42 && rsi <= 66) && (sc.close > sc.open) && (sc.close > e9) && (sc.close > e20) && (p >= sc.close);
+  const bearTrig = !b5 && r3.some(c => c.high >= Math.min(e9, e20) - pad * 0.25) && (rsi >= 34 && rsi <= 58) && (sc.close < sc.open) && (sc.close < e9) && (sc.close < e20) && (p <= sc.close);
+
+  if (bullTrig || bearTrig) {
+    lastAlertKey[sym] = sc.time;
+    playAlertTone(bullTrig ? "BUY" : "SELL");
+  }
+}
+
 function render() {
+  updateSoundBtn();
   document.getElementById("clk").textContent = "⚡ " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const alloc = cap * 0.15;
   const btcLots = Math.max(1, Math.floor((alloc * 75) / ((prices.BTCUSD || 50000) * 0.001)));
@@ -233,6 +306,17 @@ function render() {
 
   if (prices.BTCUSD) document.getElementById("tp-BTCUSD").textContent = "$" + prices.BTCUSD.toFixed(1);
   if (prices.XAUTUSD) document.getElementById("tp-XAUTUSD").textContent = "$" + prices.XAUTUSD.toFixed(2);
+
+  // Check background alerts for both BTCUSD & XAUTUSD
+  for (const s of SYMS) {
+    const pS = prices[s], a5S = candles[s + "_5m"], a15S = candles[s + "_15m"], a1hS = candles[s + "_1h"];
+    if (pS && a5S && a15S && a1hS) {
+      const b5S = calcEmaSeries(a5S, 9).slice(-1)[0] > calcEmaSeries(a5S, 20).slice(-1)[0];
+      const b15S = calcEmaSeries(a15S, 9).slice(-1)[0] > calcEmaSeries(a15S, 20).slice(-1)[0];
+      const b1hS = calcEmaSeries(a1hS, 9).slice(-1)[0] > calcEmaSeries(a1hS, 20).slice(-1)[0];
+      checkSignalAlert(s, a5S, pS, b5S, (b5S === b15S && b5S === b1hS), calcRsi(a5S), s === "XAUTUSD" ? 2.0 : 28.0);
+    }
+  }
 
   const sym = curSym;
   const p = prices[sym];
