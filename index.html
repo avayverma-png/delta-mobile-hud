@@ -56,6 +56,10 @@
     <button onclick="editCap()" style="background:#00e699;color:#000;border:none;border-radius:5px;padding:3px 8px;font-weight:bold;font-size:10.5px;">Edit Bal</button>
   </div>
 
+    <div class="capbar" style="background:#070d18;">
+    <span id="sync-j-txt" style="color:#facc15;font-weight:bold;">📊 Journal: Syncing with PC...</span>
+    <span id="sync-act-txt" style="color:#38bdf8;font-weight:bold;">No Active Trade</span>
+  </div>
   <div class="tabs">
     <div id="tab-BTCUSD" class="tab active" onclick="setSym('BTCUSD')">₿ BTCUSD <span id="tp-BTCUSD">--</span></div>
     <div id="tab-XAUTUSD" class="tab" onclick="setSym('XAUTUSD')">🪙 GOLD <span id="tp-XAUTUSD">--</span></div>
@@ -428,6 +432,22 @@ function drawChart(arr, dec) {
     ctx.fillText(lbl, pt.x - 8, py - 1);
   });
 
+    // Draw PC Synced Active Trade Entry, SL & TP Lines on Mobile Chart
+  const mAct = pcSyncState && pcSyncState.locked && pcSyncState.locked[curSym];
+  if (mAct && mAct.status === "ACTIVE") {
+    [[mAct.entry, "#38bdf8", "ENTRY"], [mAct.sl, "#ff4d6d", "SL"], [mAct.tp, "#00e699", "TP"]].forEach(([lvl, col, tag]) => {
+      if (!lvl || lvl < lo || lvl > hi) return;
+      const yL = gy(lvl);
+      ctx.save();
+      ctx.strokeStyle = col; ctx.setLineDash([5, 3]); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, yL); ctx.lineTo(w - 54, yL); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = col; ctx.fillRect(4, yL - 10, 44, 10);
+      ctx.fillStyle = "#000"; ctx.font = "bold 7.5px sans-serif";
+      ctx.fillText(tag, 7, yL - 2);
+    });
+  }
+
   // Live Price Tag
   const lastP = vis[vis.length - 1].close;
   const ly = gy(lastP);
@@ -520,6 +540,35 @@ function render() {
     `<b>Exact Entry Trigger:</b> ${dirTxt}`;
 }
 
+let pcSyncState = { locked: {}, journal: { wins: 0, losses: 0, netUsd: 0 } };
+async function pullPcSync() {
+  try {
+    const rawUrl = "https://" + "raw.githubusercontent." + "com/avayverma-png/delta-telegram-alerts/main/live_sync.json?t=" + Date.now();
+    const r = await fetch(rawUrl);
+    if (r.ok) {
+      pcSyncState = await r.json();
+      const jrn = pcSyncState.journal || { wins: 0, losses: 0, netUsd: 0 };
+      const tot = jrn.wins + jrn.losses;
+      const wr = tot > 0 ? Math.round((jrn.wins / tot) * 100) : 0;
+      const jEl = document.getElementById("sync-j-txt");
+      if (jEl) jEl.textContent = "📊 TP: " + jrn.wins + " | SL: " + jrn.losses + " (" + wr + "%) | Net: $" + (+jrn.netUsd).toFixed(2);
+      const act = pcSyncState.locked && pcSyncState.locked[curSym];
+      const aEl = document.getElementById("sync-act-txt");
+      if (aEl) {
+        if (act && act.status === "ACTIVE" && prices[curSym]) {
+          const pts = act.side === "BUY" ? (prices[curSym] - act.entry) : (act.entry - prices[curSym]);
+          aEl.textContent = (act.side === "BUY" ? "🟢 BUY @" : "🔴 SELL @") + act.entry + " (" + (pts >= 0 ? "+" : "") + pts.toFixed(curSym === "XAUTUSD" ? 2 : 1) + ")";
+          aEl.style.color = pts >= 0 ? "#00e699" : "#ff4d6d";
+        } else {
+          aEl.textContent = "🟢 PC Synced (Scanning)";
+          aEl.style.color = "#38bdf8";
+        }
+      }
+    }
+  } catch (e) {}
+}
+setInterval(pullPcSync, 4000);
+pullPcSync();
 window.addEventListener("resize", render);
 refreshAllCandles();
 pollPrices();
