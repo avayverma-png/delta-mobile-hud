@@ -2,58 +2,96 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Delta Sniper Mobile HUD</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#060910">
+<title>Delta Sniper Full-Screen HUD</title>
 <style>
-  body { margin:0; background:#060910; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; padding:10px; }
-  .card { background:#0d1320; border:1px solid #1e293b; border-radius:10px; padding:12px; margin-bottom:10px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:100%; height:100dvh; background:#060910; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; overflow:hidden; display:flex; flex-direction:column; }
+  .topbar { background:#0d1320; border-bottom:1px solid #1e293b; padding:7px 10px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+  .capbar { background:#09111e; border-bottom:1px solid #1e293b; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; font-size:11.5px; }
+  .tabs { display:flex; gap:6px; padding:6px 10px; background:#070b12; border-bottom:1px solid #1e293b; flex-shrink:0; }
+  .tab { flex:1; text-align:center; padding:6px; border-radius:6px; font-weight:bold; font-size:12px; background:#0d1320; border:1px solid #1e293b; color:#94a3b8; cursor:pointer; }
+  .tab.active { background:#172554; border-color:#38bdf8; color:#fff; }
+  .chart-wrap { flex:1; position:relative; width:100%; min-height:180px; background:#060910; }
+  canvas { width:100%; height:100%; display:block; }
+  .tf-row { position:absolute; top:8px; left:8px; display:flex; gap:5px; z-index:5; }
+  .tf-btn { background:rgba(13,19,32,0.88); border:1px solid #334155; color:#cbd5e1; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:bold; }
+  .tf-btn.active { background:#38bdf8; color:#000; border-color:#38bdf8; }
+  .fs-btn { position:absolute; top:8px; right:8px; background:rgba(13,19,32,0.88); border:1px solid #facc15; color:#facc15; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:bold; z-index:5; }
+  .hud-bottom { background:#0d1320; border-top:1px solid #1e293b; padding:9px 10px; flex-shrink:0; display:flex; flex-direction:column; gap:6px; }
   .row { display:flex; justify-content:space-between; align-items:center; }
-  .pill { padding:3px 8px; border-radius:12px; font-size:11px; font-weight:bold; }
-  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; font-size:12px; }
-  .bar-bg { background:#060910; height:7px; border-radius:4px; margin-top:8px; overflow:hidden; }
+  .bar-bg { background:#060910; height:7px; border-radius:4px; overflow:hidden; }
   .bar-fill { height:100%; transition:width 0.3s; }
-  button { background:#00e699; color:#000; border:none; border-radius:6px; padding:5px 10px; font-weight:bold; font-size:11px; cursor:pointer; }
+  .plan-box { background:#070b12; border:1px solid #1e293b; border-radius:6px; padding:7px 9px; font-size:11.5px; line-height:1.4; color:#cbd5e1; }
 </style>
 </head>
 <body>
-  <div class="card" style="border-color:#00e699;">
-    <div class="row">
-      <b style="color:#facc15;font-size:14px;">🏆 DELTA MOBILE HUD (LIVE)</b>
-      <span id="clk" style="color:#38bdf8;font-size:11px;font-weight:bold;">Connecting...</span>
-    </div>
-    <div class="row" style="margin-top:8px;">
-      <span id="cap-txt" style="font-size:12px;color:#00e699;font-weight:bold;">Bal: $373.91 | 15%: $56.09</span>
-      <button onclick="editCap()">Edit Bal</button>
-    </div>
+  <div class="topbar">
+    <b style="color:#facc15;font-size:13px;">🏆 DELTA FULL-SCREEN HUD</b>
+    <span id="clk" style="color:#38bdf8;font-size:11px;font-weight:bold;">Connecting...</span>
   </div>
 
-  <!-- BTCUSD LIVE CARD -->
-  <div class="card" id="card-BTCUSD">
-    <div class="row">
-      <b style="color:#facc15;font-size:15px;">₿ BTCUSD <span id="p-BTCUSD" style="color:#fff;">--</span></b>
-      <span id="b-BTCUSD" class="pill" style="background:#1e293b;">Scanning...</span>
-    </div>
-    <div class="grid3" id="g-BTCUSD"></div>
-    <div class="bar-bg"><div id="bar-BTCUSD" class="bar-fill" style="width:30%;background:#38bdf8;"></div></div>
-    <div id="msg-BTCUSD" style="margin-top:8px;font-size:12px;line-height:1.45;color:#cbd5e1;background:#070b12;padding:8px;border-radius:6px;">Loading live 5m/15m/1H candles...</div>
+  <div class="capbar">
+    <span id="cap-txt" style="color:#00e699;font-weight:bold;">Bal: $373.91 | 15%: $56.09 (75x)</span>
+    <button onclick="editCap()" style="background:#00e699;color:#000;border:none;border-radius:5px;padding:3px 8px;font-weight:bold;font-size:11px;">Edit Bal</button>
   </div>
 
-  <!-- XAUTUSD LIVE CARD -->
-  <div class="card" id="card-XAUTUSD">
-    <div class="row">
-      <b style="color:#38bdf8;font-size:15px;">🪙 XAUTUSD GOLD <span id="p-XAUTUSD" style="color:#fff;">--</span></b>
-      <span id="b-XAUTUSD" class="pill" style="background:#1e293b;">Scanning...</span>
+  <div class="tabs">
+    <div id="tab-BTCUSD" class="tab active" onclick="setSym('BTCUSD')">₿ BTCUSD <span id="tp-BTCUSD">--</span></div>
+    <div id="tab-XAUTUSD" class="tab" onclick="setSym('XAUTUSD')">🪙 GOLD <span id="tp-XAUTUSD">--</span></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="tf-row">
+      <button id="tf-5m" class="tf-btn active" onclick="setTf('5m')">5m</button>
+      <button id="tf-15m" class="tf-btn" onclick="setTf('15m')">15m</button>
+      <button id="tf-1h" class="tf-btn" onclick="setTf('1h')">1H</button>
     </div>
-    <div class="grid3" id="g-XAUTUSD"></div>
-    <div class="bar-bg"><div id="bar-XAUTUSD" class="bar-fill" style="width:30%;background:#00e699;"></div></div>
-    <div id="msg-XAUTUSD" style="margin-top:8px;font-size:12px;line-height:1.45;color:#cbd5e1;background:#070b12;padding:8px;border-radius:6px;">Loading live 5m/15m/1H candles...</div>
+    <button class="fs-btn" onclick="goFullScreen()">⛶ Full Screen</button>
+    <canvas id="cv"></canvas>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="row">
+      <b id="hud-title" style="color:#facc15;font-size:12.5px;">BTCUSD [5m+15m+1H]</b>
+      <span id="hud-badge" style="font-size:11px;padding:2px 8px;border-radius:10px;background:#1e293b;font-weight:bold;">Scanning...</span>
+    </div>
+    <div class="row" style="font-size:11.5px;color:#94a3b8;">
+      <span id="hud-tfs">5m/15m/1H: --</span>
+      <span id="hud-ema">EMA20 Gap: --</span>
+      <span id="hud-rsi">RSI-14: --</span>
+    </div>
+    <div class="bar-bg"><div id="hud-bar" class="bar-fill" style="width:35%;background:#38bdf8;"></div></div>
+    <div id="hud-plan" class="plan-box">Loading live candles & sniper entry zone...</div>
   </div>
 
 <script>
 const ENDPOINTS = ["https://" + "api.india." + "delta.exchange", "https://" + "cdn.india." + "deltaex.org"];
 const SYMS = ["BTCUSD", "XAUTUSD"];
+let curSym = "BTCUSD", curTf = "5m";
 let cap = parseFloat(localStorage.getItem("mCapUsd") || "373.91");
 let prices = {}, candles = {};
+
+function goFullScreen() {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+
+function setSym(s) {
+  curSym = s;
+  SYMS.forEach(x => document.getElementById("tab-" + x).classList.toggle("active", x === s));
+  render();
+}
+
+function setTf(t) {
+  curTf = t;
+  ["5m", "15m", "1h"].forEach(x => document.getElementById("tf-" + x).classList.toggle("active", x === t));
+  render();
+}
 
 function editCap() {
   const v = prompt("Apna Delta Homepage Balance (USDT) dalein:", cap.toFixed(2));
@@ -64,10 +102,12 @@ function editCap() {
   }
 }
 
-function calcEma(arr, n) {
+function calcEmaSeries(arr, n) {
+  const out = [];
   let e = arr[0].close, k = 2 / (n + 1);
-  for (let i = 1; i < arr.length; i++) e = arr[i].close * k + e * (1 - k);
-  return e;
+  out.push(e);
+  for (let i = 1; i < arr.length; i++) { e = arr[i].close * k + e * (1 - k); out.push(e); }
+  return out;
 }
 
 function calcRsi(arr) {
@@ -82,7 +122,7 @@ function calcRsi(arr) {
 
 async function fetchCandles(sym, tf) {
   const step = { "5m": 300, "15m": 900, "1h": 3600 }[tf];
-  const end = Math.floor(Date.now() / 1000), start = end - step * 60;
+  const end = Math.floor(Date.now() / 1000), start = end - step * 75;
   for (const base of ENDPOINTS) {
     try {
       const r = await fetch(`${base}/v2/history/candles?resolution=${tf}&symbol=${sym}&start=${start}&end=${end}`);
@@ -106,12 +146,82 @@ async function pollPrices() {
       const r = await fetch(base + "/v2/tickers");
       const j = await r.json();
       for (const it of (j.result || [])) {
-        if (SYMS.includes(it.symbol)) prices[it.symbol] = parseFloat(it.close || it.mark_price);
+        if (SYMS.includes(it.symbol)) {
+          const v = parseFloat(it.close || it.mark_price);
+          prices[it.symbol] = v;
+          const arr = candles[it.symbol + "_" + curTf];
+          if (arr && arr.length) {
+            const last = arr[arr.length - 1];
+            last.close = v; last.high = Math.max(last.high, v); last.low = Math.min(last.low, v);
+          }
+        }
       }
       render();
       break;
     } catch (e) {}
   }
+}
+
+function drawChart(arr, dec) {
+  const cv = document.getElementById("cv");
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h || !arr || arr.length < 10) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  const vis = arr.slice(-55);
+  const e9Full = calcEmaSeries(arr, 9).slice(-55);
+  const e20Full = calcEmaSeries(arr, 20).slice(-55);
+
+  let hi = -Infinity, lo = Infinity;
+  vis.forEach(c => { if (c.high > hi) hi = c.high; if (c.low < lo) lo = c.low; });
+  const pad = (hi - lo) * 0.12 || 1;
+  hi += pad; lo -= pad;
+  const gy = v => h - 18 - ((v - lo) / (hi - lo)) * (h - 36);
+  const sw = (w - 58) / vis.length;
+
+  // Grid & Price Axis
+  ctx.strokeStyle = "#131c2e"; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = 18 + (i * (h - 36)) / 4;
+    const val = hi - (i * (hi - lo)) / 4;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 54, y); ctx.stroke();
+    ctx.fillStyle = "#64748b"; ctx.font = "10px monospace";
+    ctx.fillText(val.toFixed(dec), w - 52, y + 3);
+  }
+
+  // Candlesticks
+  vis.forEach((c, i) => {
+    const x = Math.round(4 + i * sw + sw / 2);
+    const up = c.close >= c.open;
+    ctx.strokeStyle = up ? "#00e699" : "#ff4d6d";
+    ctx.fillStyle = up ? "#00e699" : "#ff4d6d";
+    ctx.beginPath(); ctx.moveTo(x, gy(c.high)); ctx.lineTo(x, gy(c.low)); ctx.stroke();
+    const bw = Math.max(2, sw * 0.62);
+    const top = gy(Math.max(c.open, c.close));
+    const bh = Math.max(1.5, Math.abs(gy(c.open) - gy(c.close)));
+    ctx.fillRect(x - bw / 2, top, bw, bh);
+  });
+
+  // EMA-9 (Blue) & EMA-20 (Yellow)
+  [[e9Full, "#38bdf8"], [e20Full, "#facc15"]].forEach(([ser, col]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+    ser.forEach((v, i) => {
+      const x = 4 + i * sw + sw / 2, y = gy(v);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+
+  // Live Price Tag
+  const lastP = vis[vis.length - 1].close;
+  const ly = gy(lastP);
+  ctx.fillStyle = "#38bdf8"; ctx.fillRect(w - 54, ly - 8, 54, 16);
+  ctx.fillStyle = "#000"; ctx.font = "bold 10px monospace";
+  ctx.fillText(lastP.toFixed(dec), w - 51, ly + 3);
 }
 
 function render() {
@@ -121,50 +231,55 @@ function render() {
   const goldLots = Math.max(1, Math.floor((alloc * 75) / ((prices.XAUTUSD || 3630) * 0.01)));
   document.getElementById("cap-txt").textContent = `Bal: $${cap.toFixed(2)} | 15%: $${alloc.toFixed(2)} → BTC: ${btcLots}L | Gold: ${goldLots}L (75x)`;
 
-  for (const sym of SYMS) {
-    const p = prices[sym];
-    const dec = sym === "XAUTUSD" ? 2 : 1;
-    const pad = sym === "XAUTUSD" ? 2.0 : 28.0;
-    if (p) document.getElementById("p-" + sym).textContent = "$" + p.toFixed(dec);
+  if (prices.BTCUSD) document.getElementById("tp-BTCUSD").textContent = "$" + prices.BTCUSD.toFixed(1);
+  if (prices.XAUTUSD) document.getElementById("tp-XAUTUSD").textContent = "$" + prices.XAUTUSD.toFixed(2);
 
-    const a5 = candles[sym + "_5m"], a15 = candles[sym + "_15m"], a1h = candles[sym + "_1h"];
-    if (!p || !a5 || !a15 || !a1h) continue;
+  const sym = curSym;
+  const p = prices[sym];
+  const dec = sym === "XAUTUSD" ? 2 : 1;
+  const pad = sym === "XAUTUSD" ? 2.0 : 28.0;
+  const a5 = candles[sym + "_5m"], a15 = candles[sym + "_15m"], a1h = candles[sym + "_1h"];
+  drawChart(candles[sym + "_" + curTf], dec);
 
-    const e9_5 = calcEma(a5, 9), e20_5 = calcEma(a5, 20);
-    const b5 = e9_5 > e20_5;
-    const b15 = calcEma(a15, 9) > calcEma(a15, 20);
-    const b1h = calcEma(a1h, 9) > calcEma(a1h, 20);
-    const aligned = (b5 === b15) && (b5 === b1h);
-    const rsi = calcRsi(a5);
-    const dist = Math.abs(p - e20_5);
+  if (!p || !a5 || !a15 || !a1h) return;
+  const e9_5 = calcEmaSeries(a5, 9).slice(-1)[0];
+  const e20_5 = calcEmaSeries(a5, 20).slice(-1)[0];
+  const b5 = e9_5 > e20_5;
+  const b15 = calcEmaSeries(a15, 9).slice(-1)[0] > calcEmaSeries(a15, 20).slice(-1)[0];
+  const b1h = calcEmaSeries(a1h, 9).slice(-1)[0] > calcEmaSeries(a1h, 20).slice(-1)[0];
+  const aligned = (b5 === b15) && (b5 === b1h);
+  const rsi = calcRsi(a5);
+  const dist = Math.abs(p - e20_5);
 
-    let ready = 25;
-    if (aligned) ready += 35;
-    if ((b5 && rsi >= 42 && rsi <= 66) || (!b5 && rsi >= 34 && rsi <= 58)) ready += 20;
-    if (dist <= (sym === "XAUTUSD" ? 3.5 : 85.0)) ready += 20;
+  let ready = 25;
+  if (aligned) ready += 35;
+  if ((b5 && rsi >= 42 && rsi <= 66) || (!b5 && rsi >= 34 && rsi <= 58)) ready += 20;
+  if (dist <= (sym === "XAUTUSD" ? 3.5 : 85.0)) ready += 20;
 
-    const badge = document.getElementById("b-" + sym);
-    badge.textContent = aligned ? (b5 ? `🟢 TRIPLE BULL (${ready}%)` : `🔴 TRIPLE BEAR (${ready}%)`) : `⚠️ TF SPLIT (${ready}%)`;
-    badge.style.background = aligned ? (b5 ? "#064e3b" : "#7f1d1d") : "#1e293b";
-    badge.style.color = "#fff";
+  document.getElementById("hud-title").textContent = `${sym} [${curTf.toUpperCase()} VIEW]`;
+  const badge = document.getElementById("hud-badge");
+  badge.textContent = aligned ? (b5 ? `🟢 TRIPLE BULL (${ready}%)` : `🔴 TRIPLE BEAR (${ready}%)`) : `⚠️ TF SPLIT (${ready}%)`;
+  badge.style.background = aligned ? (b5 ? "#064e3b" : "#7f1d1d") : "#1e293b";
+  badge.style.color = "#fff";
 
-    document.getElementById("g-" + sym).innerHTML =
-      `<div><span style="color:#64748b;">5m/15m/1H:</span><br><b>${b5?"🟢":"🔴"} / ${b15?"🟢":"🔴"} / ${b1h?"🟢":"🔴"}</b></div>` +
-      `<div><span style="color:#64748b;">EMA20 Gap:</span><br><b>$${dist.toFixed(dec)}</b></div>` +
-      `<div><span style="color:#64748b;">RSI-14:</span><br><b>${rsi.toFixed(1)}</b></div>`;
+  document.getElementById("hud-tfs").innerHTML = `5m/15m/1H: <b>${b5?"🟢":"🔴"}/${b15?"🟢":"🔴"}/${b1h?"🟢":"🔴"}</b>`;
+  document.getElementById("hud-ema").innerHTML = `EMA20 Gap: <b>$${dist.toFixed(dec)}</b>`;
+  document.getElementById("hud-rsi").innerHTML = `RSI: <b>${rsi.toFixed(1)}</b>`;
 
-    const bar = document.getElementById("bar-" + sym);
-    bar.style.width = ready + "%";
-    bar.style.background = ready >= 80 ? "#00e699" : (aligned ? "#38bdf8" : "#f59e0b");
+  const bar = document.getElementById("hud-bar");
+  bar.style.width = ready + "%";
+  bar.style.background = ready >= 80 ? "#00e699" : (aligned ? "#38bdf8" : "#f59e0b");
 
-    const lots = sym === "BTCUSD" ? btcLots : goldLots;
-    const dirTxt = b5 ? `BUY Zone: $${(e20_5 - pad * 0.3).toFixed(dec)} – $${e9_5.toFixed(dec)} (Green Close > EMA20)` : `SELL Zone: $${e9_5.toFixed(dec)} – $${(e20_5 + pad * 0.3).toFixed(dec)} (Red Close < EMA20)`;
-    document.getElementById("msg-" + sym).innerHTML =
-      `<b>Plan (${lots} Lots @ 75x):</b> ${aligned ? "Teeno timeframes aligned hain!" : "5m/15m/1H alignment ka wait karein."}<br>` +
-      `<b>Exact Trigger:</b> ${dirTxt}`;
-  }
+  const lots = sym === "BTCUSD" ? btcLots : goldLots;
+  const dirTxt = b5
+    ? `BUY Zone: $${(e20_5 - pad * 0.3).toFixed(dec)} – $${e9_5.toFixed(dec)} (Green Close > EMA20)`
+    : `SELL Zone: $${e9_5.toFixed(dec)} – $${(e20_5 + pad * 0.3).toFixed(dec)} (Red Close < EMA20)`;
+  document.getElementById("hud-plan").innerHTML =
+    `<b>Trade Size (${lots} Lots @ 75x):</b> ${aligned ? "✅ 5m+15m+1H Aligned!" : "⏳ Alignment ka wait karein."}<br>` +
+    `<b>Exact Entry Trigger:</b> ${dirTxt}`;
 }
 
+window.addEventListener("resize", render);
 refreshAllCandles();
 pollPrices();
 setInterval(pollPrices, 1500);
