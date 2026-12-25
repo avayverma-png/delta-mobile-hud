@@ -58,7 +58,7 @@
 
     <div class="capbar" style="background:#070d18;">
     <span id="sync-j-txt" style="color:#facc15;font-weight:bold;">📊 Journal: Syncing with PC...</span>
-    <span id="sync-act-txt" style="color:#38bdf8;font-weight:bold;">No Active Trade</span>
+    <span id="sync-act-txt" style="color:#38bdf8;font-weight:bold;">No Active Trade</span><button id="mob-sync-btn" onclick="manualSyncNow(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:3px 8px;font-weight:bold;font-size:10.5px;">🔄 Sync Now</button>
   </div>
   <div class="tabs">
     <div id="tab-BTCUSD" class="tab active" onclick="setSym('BTCUSD')">₿ BTCUSD <span id="tp-BTCUSD">--</span></div>
@@ -593,7 +593,7 @@ async function pullPcSync() {
     }
   } catch (e) {}
 }
-setInterval(pullPcSync, 12000);
+setInterval(() => pullPcSync(false), 15000);
 pullPcSync();
 window.addEventListener("resize", render);
 refreshAllCandles();
