@@ -167,7 +167,7 @@ function playLoudAlert(sym, side) {
   if (selectedTone === "voice" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
     const pairName = sym === "XAUTUSD" ? "Gold" : "Bitcoin";
-    const lotsSpk = sym === "XAUTUSD" ? Math.max(1, Math.floor((cap * 0.15 * 75) / ((prices.XAUTUSD || 3630) * 0.01))) : Math.max(1, Math.floor((cap * 0.15 * 75) / ((prices.BTCUSD || 50000) * 0.001))); const u = new SpeechSynthesisUtterance(`Alert! ${pairName} ${side} Signal Ready! Execute ${lotsSpk} lots now!`);
+    const lotsSpk = sym === "XAUTUSD" ? Math.max(1, Math.floor((cap * 0.05) / (6.0 * 0.01))) : Math.max(1, Math.floor((cap * 0.05) / (150.0 * 0.001))); const u = new SpeechSynthesisUtterance(`Alert! ${pairName} ${side} Signal Ready! Execute ${lotsSpk} lots now!`);
     u.volume = 1.0; u.rate = 1.05; u.pitch = 1.1;
     window.speechSynthesis.speak(u);
   }
@@ -477,10 +477,22 @@ function checkSignalAlert(sym, a5, p, b5, aligned, rsi, pad) {
 function render() {
   updateSoundBtn();
   document.getElementById("clk").textContent = "⚡ " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  const alloc = cap * 0.15;
-  const btcLots = Math.max(1, Math.floor((alloc * 75) / ((prices.BTCUSD || 50000) * 0.001)));
-  const goldLots = Math.max(1, Math.floor((alloc * 75) / ((prices.XAUTUSD || 3630) * 0.01)));
-  document.getElementById("cap-txt").textContent = `Bal: $${cap.toFixed(2)} | 15%: $${alloc.toFixed(2)} → BTC: ${btcLots}L | Gold: ${goldLots}L (75x)`;
+    const riskUsd = cap * 0.05;
+  const pB = prices.BTCUSD || 50000, pG = prices.XAUTUSD || 3630;
+  const a5B = candles["BTCUSD_5m"] || [], a5G = candles["XAUTUSD_5m"] || [];
+  let slB = 150.0;
+  if (a5B.length >= 10) {
+    const s8 = a5B.slice(-9, -1);
+    slB = Math.max(60.0, Math.min(600.0, Math.max(Math.abs(pB - Math.min(...s8.map(c => c.low))), Math.abs(Math.max(...s8.map(c => c.high)) - pB)) + 28.0));
+  }
+  let slG = 6.0;
+  if (a5G.length >= 10) {
+    const s8g = a5G.slice(-9, -1);
+    slG = Math.max(2.5, Math.min(30.0, Math.max(Math.abs(pG - Math.min(...s8g.map(c => c.low))), Math.abs(Math.max(...s8g.map(c => c.high)) - pG)) + 2.0));
+  }
+  const btcLots = Math.max(1, Math.min(Math.floor((cap * 0.85 * 75) / (pB * 0.001)), Math.floor(riskUsd / (slB * 0.001))));
+  const goldLots = Math.max(1, Math.min(Math.floor((cap * 0.85 * 75) / (pG * 0.01)), Math.floor(riskUsd / (slG * 0.01))));
+  document.getElementById("cap-txt").textContent = `Bal: ${cap.toFixed(2)} (5% Risk) → BTC[${slB.toFixed(0)}p]: ${btcLots}L | Gold[${slG.toFixed(1)}p]: ${goldLots}L (75x)`;
 
   if (prices.BTCUSD) document.getElementById("tp-BTCUSD").textContent = "$" + prices.BTCUSD.toFixed(1);
   if (prices.XAUTUSD) document.getElementById("tp-XAUTUSD").textContent = "$" + prices.XAUTUSD.toFixed(2);
