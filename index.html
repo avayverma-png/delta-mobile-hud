@@ -6,18 +6,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#060910">
-<title>Delta Sniper Full-Screen HUD</title>
+<title>Delta Sniper Mobile HUD</title>
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { width:100%; height:100dvh; background:#060910; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; overflow:hidden; display:flex; flex-direction:column; }
-  .topbar { background:#0d1320; border-bottom:1px solid #1e293b; padding:6px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; gap:4px; }
+  .topbar { background:#0d1320; border-bottom:1px solid #1e293b; padding:6px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
   .sndbar { background:#080e1a; border-bottom:1px solid #1e293b; padding:5px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; gap:5px; }
   select { background:#0f172a; color:#facc15; border:1px solid #334155; border-radius:5px; padding:4px 6px; font-size:11px; font-weight:bold; flex:1; }
-  .capbar { background:#09111e; border-bottom:1px solid #1e293b; padding:5px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; font-size:11px; }
+  .capbar { background:#09111e; border-bottom:1px solid #1e293b; padding:5px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; font-size:11px; gap:5px; }
   .tabs { display:flex; gap:6px; padding:5px 8px; background:#070b12; border-bottom:1px solid #1e293b; flex-shrink:0; }
   .tab { flex:1; text-align:center; padding:5px; border-radius:6px; font-weight:bold; font-size:12px; background:#0d1320; border:1px solid #1e293b; color:#94a3b8; cursor:pointer; }
   .tab.active { background:#172554; border-color:#38bdf8; color:#fff; }
-  .chart-wrap { flex:1; position:relative; width:100%; min-height:170px; background:#060910; }
+  .chart-wrap { flex:1; position:relative; width:100%; min-height:165px; background:#060910; }
   canvas { width:100%; height:100%; display:block; }
   .tf-row { position:absolute; top:8px; left:8px; display:flex; gap:5px; z-index:5; }
   .tf-btn { background:rgba(13,19,32,0.88); border:1px solid #334155; color:#cbd5e1; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:bold; }
@@ -25,7 +25,7 @@
   .fs-btn { position:absolute; top:8px; right:8px; background:rgba(13,19,32,0.88); border:1px solid #facc15; color:#facc15; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:bold; z-index:5; }
   .hud-bottom { background:#0d1320; border-top:1px solid #1e293b; padding:8px 10px; flex-shrink:0; display:flex; flex-direction:column; gap:5px; }
   .row { display:flex; justify-content:space-between; align-items:center; }
-  .bar-bg { background:#060910; height:7px; border-radius:4px; overflow:hidden; }
+  .bar-bg { background:#060910; height:6px; border-radius:4px; overflow:hidden; }
   .bar-fill { height:100%; transition:width 0.3s; }
   .plan-box { background:#070b12; border:1px solid #1e293b; border-radius:6px; padding:6px 8px; font-size:11px; line-height:1.4; color:#cbd5e1; }
 </style>
@@ -33,13 +33,25 @@
 <body onclick="unlockAll()">
   <div class="topbar">
     <b style="color:#facc15;font-size:12px;">🏆 DELTA MOBILE HUD</b>
-    <div style="display:flex;align-items:center;gap:5px;">
-      <span id="wake-badge" style="font-size:10px;color:#00e699;font-weight:bold;">☀️ Awake</span>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button id="mob-sync-btn" onclick="manualSyncNow(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:3px 8px;font-weight:bold;font-size:10.5px;">🔄 Sync With PC</button>
       <span id="clk" style="color:#38bdf8;font-size:10.5px;font-weight:bold;">--:--:--</span>
     </div>
   </div>
 
-  <!-- Loud Tone Selector + Test Button -->
+  <!-- PC Synced Journal: Total Trades, TP, SL, Net $ -->
+  <div class="capbar" style="background:#070d18;">
+    <span id="sync-j-txt" style="color:#facc15;font-weight:bold;font-size:10.5px;">📊 Total: 0 | TP: 0 | SL: 0 ($0.00)</span>
+    <span id="sync-act-txt" style="color:#38bdf8;font-weight:bold;font-size:10.5px;">Scanning</span>
+  </div>
+
+  <!-- PC Synced Balance & SL-Based Lot Calculator (75x) -->
+  <div class="capbar">
+    <span id="cap-txt" style="color:#00e699;font-weight:bold;font-size:10.5px;">Bal: $170.00 (5% Risk) → BTC: 0L | Gold: 0L (75x)</span>
+    <button onclick="editCap(event)" style="background:#00e699;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10px;">Edit Bal</button>
+  </div>
+
+  <!-- Loud Alert Sound Selector -->
   <div class="sndbar">
     <select id="tone-sel" onchange="saveTone()">
       <option value="siren">🚨 Loud Police Siren (4s)</option>
@@ -47,25 +59,10 @@
       <option value="radar">📣 Urgent Radar Alarm (4s)</option>
       <option value="voice">🗣️ Loud Voice Alert (Speak)</option>
     </select>
-    <button onclick="testLoudSound(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:4px 9px;font-weight:bold;font-size:11px;">▶ Test</button>
-    <button id="snd-btn" onclick="toggleSound(event)" style="background:#f59e0b;color:#000;border:none;border-radius:5px;padding:4px 8px;font-weight:bold;font-size:11px;">🔕 Tap ON</button>
+    <button onclick="testLoudSound(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:4px 8px;font-weight:bold;font-size:10.5px;">▶ Test</button>
+    <button id="snd-btn" onclick="toggleSound(event)" style="background:#f59e0b;color:#000;border:none;border-radius:5px;padding:4px 7px;font-weight:bold;font-size:10.5px;">🔕 Tap ON</button>
   </div>
 
-  <div class="capbar">
-    <span id="cap-txt" style="color:#00e699;font-weight:bold;">Bal: $373.91 | 15%: $56.09 (75x)</span>
-    <button onclick="editCap()" style="background:#00e699;color:#000;border:none;border-radius:5px;padding:3px 8px;font-weight:bold;font-size:10.5px;">Edit Bal</button>
-  </div>
-
-      <div class="capbar" style="background:#070d18;gap:6px;">
-    <span id="sync-j-txt" style="color:#facc15;font-weight:bold;font-size:10.5px;">📊 Total: 0 | TP: 0 | SL: 0 (<div class="capbar" style="background:#070d18;">
-    <span id="sync-j-txt" style="color:#facc15;font-weight:bold;">📊 Journal: Syncing with PC...</span>
-    <span id="sync-act-txt" style="color:#38bdf8;font-weight:bold;">No Active Trade</span><button id="mob-sync-btn" onclick="manualSyncNow(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:3px 8px;font-weight:bold;font-size:10.5px;">🔄 Sync Now</button>
-  </div>.00)</span>
-    <div style="display:flex;align-items:center;gap:5px;">
-      <span id="sync-act-txt" style="color:#38bdf8;font-weight:bold;font-size:10.5px;">Scanning</span>
-      <button id="mob-sync-btn" onclick="manualSyncNow(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10px;">🔄 Sync With PC</button>
-    </div>
-  </div>
   <div class="tabs">
     <div id="tab-BTCUSD" class="tab active" onclick="setSym('BTCUSD')">₿ BTCUSD <span id="tp-BTCUSD">--</span></div>
     <div id="tab-XAUTUSD" class="tab" onclick="setSym('XAUTUSD')">🪙 GOLD <span id="tp-XAUTUSD">--</span></div>
@@ -83,145 +80,73 @@
 
   <div class="hud-bottom">
     <div class="row">
-      <b id="hud-title" style="color:#facc15;font-size:12px;">BTCUSD [5m+15m+1H]</b>
-      <span id="hud-badge" style="font-size:10.5px;padding:2px 8px;border-radius:10px;background:#1e293b;font-weight:bold;">Scanning...</span>
+      <b id="hud-title" style="color:#facc15;font-size:11.5px;">BTCUSD [5M VIEW]</b>
+      <span id="hud-badge" style="font-size:10px;padding:2px 7px;border-radius:10px;background:#1e293b;font-weight:bold;">Scanning...</span>
     </div>
-    <div class="row" style="font-size:11px;color:#94a3b8;">
+    <div class="row" style="font-size:10.5px;color:#94a3b8;">
       <span id="hud-tfs">5m/15m/1H: --</span>
       <span id="hud-ema">EMA20 Gap: --</span>
       <span id="hud-rsi">RSI: --</span>
     </div>
     <div class="bar-bg"><div id="hud-bar" class="bar-fill" style="width:35%;background:#38bdf8;"></div></div>
-        <div id="hud-plan" class="plan-box">Loading live candles & sniper entry zone...</div>
-    <div id="mob-hist" style="background:#060910;border:1px solid #1e293b;border-radius:6px;padding:5px 8px;max-height:58px;overflow-y:auto;font-size:10.5px;color:#94a3b8;">📜 PC History: Syncing...</div>
+    <div id="hud-plan" class="plan-box">Loading SL, TP & RR (1:2.5)...</div>
+    <div id="mob-hist" style="background:#060910;border:1px solid #1e293b;border-radius:6px;padding:4px 7px;max-height:52px;overflow-y:auto;font-size:10px;color:#94a3b8;">📜 Tap 'Sync With PC' to load PC Trade History</div>
   </div>
 
 <script>
 const ENDPOINTS = ["https://" + "api.india." + "delta.exchange", "https://" + "cdn.india." + "deltaex.org"];
 const SYMS = ["BTCUSD", "XAUTUSD"];
 let curSym = "BTCUSD", curTf = "5m";
-let cap = parseFloat(localStorage.getItem("mCapUsd") || "373.91");
+let cap = parseFloat(localStorage.getItem("mCapUsd") || "170.00");
 let selectedTone = localStorage.getItem("mAlertTone") || "siren";
 let prices = {}, candles = {};
+let pcSyncState = { userCapUsd: cap, locked: {}, journal: { wins: 0, losses: 0, netUsd: 0, history: [] } };
 let audioCtx = null, soundEnabled = true, lastAlertKey = {}, wakeLock = null;
 
 document.getElementById("tone-sel").value = selectedTone;
-
-function saveTone() {
-  selectedTone = document.getElementById("tone-sel").value;
-  localStorage.setItem("mAlertTone", selectedTone);
-}
+function saveTone() { selectedTone = document.getElementById("tone-sel").value; localStorage.setItem("mAlertTone", selectedTone); }
 
 async function requestWakeLock() {
-  try {
-    if ("wakeLock" in navigator && !wakeLock) {
-      wakeLock = await navigator.wakeLock.request("screen");
-      document.getElementById("wake-badge").textContent = "☀️ Screen Awake";
-      wakeLock.addEventListener("release", () => { wakeLock = null; });
-    }
-  } catch (e) {}
+  try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) {}
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") requestWakeLock(); });
-
 function unlockAll() {
   requestWakeLock();
-  if (!audioCtx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) audioCtx = new AC();
-  }
+  if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
   if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
   updateSoundBtn();
 }
-
 function updateSoundBtn() {
   const b = document.getElementById("snd-btn");
   if (!b) return;
-  if (!soundEnabled) {
-    b.textContent = "🔕 Muted"; b.style.background = "#334155"; b.style.color = "#fff";
-  } else if (audioCtx && audioCtx.state === "running") {
-    b.textContent = "🔔 LOUD ON"; b.style.background = "#00e699"; b.style.color = "#000";
-  } else {
-    b.textContent = "🔕 Tap ON"; b.style.background = "#f59e0b"; b.style.color = "#000";
-  }
+  if (!soundEnabled) { b.textContent = "🔕 Muted"; b.style.background = "#334155"; b.style.color = "#fff"; }
+  else if (audioCtx && audioCtx.state === "running") { b.textContent = "🔔 LOUD ON"; b.style.background = "#00e699"; b.style.color = "#000"; }
+  else { b.textContent = "🔕 Tap ON"; b.style.background = "#f59e0b"; b.style.color = "#000"; }
 }
-
-function toggleSound(e) {
-  if (e) e.stopPropagation();
-  unlockAll();
-  soundEnabled = !soundEnabled;
-  if (soundEnabled) playLoudAlert("BTCUSD", "BUY");
-  updateSoundBtn();
-}
-
-function testLoudSound(e) {
-  if (e) e.stopPropagation();
-  soundEnabled = true;
-  unlockAll();
-  playLoudAlert(curSym, "BUY");
-  updateSoundBtn();
-}
+function toggleSound(e) { if (e) e.stopPropagation(); unlockAll(); soundEnabled = !soundEnabled; if (soundEnabled) playLoudAlert(curSym, "BUY"); updateSoundBtn(); }
+function testLoudSound(e) { if (e) e.stopPropagation(); soundEnabled = true; unlockAll(); playLoudAlert(curSym, "BUY"); updateSoundBtn(); }
 
 function playLoudAlert(sym, side) {
   if (!soundEnabled) return;
   unlockAll();
-
-  // Long high-intensity vibration pattern
-  if (navigator.vibrate) {
-    navigator.vibrate([500, 150, 500, 150, 700, 150, 700]);
-  }
-
-  // Option 4: Loud Spoken Voice Alert + Chime
+  if (navigator.vibrate) navigator.vibrate([500, 150, 500, 150, 700]);
   if (selectedTone === "voice" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
     const pairName = sym === "XAUTUSD" ? "Gold" : "Bitcoin";
-    const lotsSpk = sym === "XAUTUSD" ? Math.max(1, Math.floor((cap * 0.05) / (6.0 * 0.01))) : Math.max(1, Math.floor((cap * 0.05) / (150.0 * 0.001))); const u = new SpeechSynthesisUtterance(`Alert! ${pairName} ${side} Signal Ready! Execute ${lotsSpk} lots now!`);
-    u.volume = 1.0; u.rate = 1.05; u.pitch = 1.1;
-    window.speechSynthesis.speak(u);
+    const u = new SpeechSynthesisUtterance(`Alert! ${pairName} ${side} Signal Ready!`);
+    u.volume = 1.0; window.speechSynthesis.speak(u);
   }
-
   if (!audioCtx) return;
   const now = audioCtx.currentTime;
-
-  if (selectedTone === "siren" || selectedTone === "voice") {
-    // 4-second high-volume rising & falling emergency siren
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "sawtooth";
-    gain.gain.setValueAtTime(0.85, now);
-    for (let i = 0; i < 4; i++) {
-      osc.frequency.setValueAtTime(680, now + i * 1.0);
-      osc.frequency.linearRampToValueAtTime(1450, now + i * 1.0 + 0.5);
-      osc.frequency.linearRampToValueAtTime(680, now + i * 1.0 + 0.98);
-    }
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 4.0);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 4.0);
-  } else if (selectedTone === "bell") {
-    // 3.5-second high-pitch ringing trading floor bells (6 loud strikes)
-    const freqs = side === "BUY" ? [1046.5, 1318.5, 1568.0, 1318.5, 1568.0, 2093.0] : [1568.0, 1318.5, 1046.5, 1318.5, 1046.5, 784.0];
-    freqs.forEach((f, idx) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(f, now + idx * 0.55);
-      gain.gain.setValueAtTime(0.95, now + idx * 0.55);
-      gain.gain.exponentialRampToValueAtTime(0.005, now + idx * 0.55 + 0.52);
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(now + idx * 0.55); osc.stop(now + idx * 0.55 + 0.54);
-    });
-  } else if (selectedTone === "radar") {
-    // 4-second urgent high-frequency radar pulses
-    for (let i = 0; i < 8; i++) {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "square";
-      osc.frequency.setValueAtTime(side === "BUY" ? 1350 : 980, now + i * 0.48);
-      gain.gain.setValueAtTime(0.75, now + i * 0.48);
-      gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.48 + 0.35);
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(now + i * 0.48); osc.stop(now + i * 0.48 + 0.36);
-    }
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = "sawtooth"; gain.gain.setValueAtTime(0.85, now);
+  for (let i = 0; i < 4; i++) {
+    osc.frequency.setValueAtTime(680, now + i);
+    osc.frequency.linearRampToValueAtTime(1450, now + i + 0.5);
+    osc.frequency.linearRampToValueAtTime(680, now + i + 0.98);
   }
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 4.0);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 4.0);
 }
 
 function goFullScreen() {
@@ -230,46 +155,61 @@ function goFullScreen() {
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
   else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
 }
-
-function setSym(s) {
+function setSym(s) { unlockAll(); curSym = s; SYMS.forEach(x => document.getElementById("tab-" + x).classList.toggle("active", x === s)); render(); }
+function setTf(t) { unlockAll(); curTf = t; ["5m", "15m", "1h"].forEach(x => document.getElementById("tf-" + x).classList.toggle("active", x === t)); render(); }
+function editCap(e) {
+  if (e) e.stopPropagation();
   unlockAll();
-  curSym = s;
-  SYMS.forEach(x => document.getElementById("tab-" + x).classList.toggle("active", x === s));
-  render();
+  const v = prompt("Balance (USDT) dalein:", cap.toFixed(2));
+  if (v && !isNaN(parseFloat(v)) && parseFloat(v) > 0) { cap = parseFloat(v); localStorage.setItem("mCapUsd", cap.toFixed(2)); render(); }
 }
 
-function setTf(t) {
-  unlockAll();
-  curTf = t;
-  ["5m", "15m", "1h"].forEach(x => document.getElementById("tf-" + x).classList.toggle("active", x === t));
-  render();
+async function manualSyncNow(e) {
+  if (e) e.stopPropagation();
+  const btn = document.getElementById("mob-sync-btn");
+  if (btn) { btn.textContent = "⏳ Syncing..."; btn.style.background = "#facc15"; }
+  await pullPcSync();
+  if (btn) { btn.textContent = "✅ Synced"; btn.style.background = "#00e699"; setTimeout(() => { btn.textContent = "🔄 Sync With PC"; btn.style.background = "#38bdf8"; }, 2000); }
 }
 
-function editCap() {
-  unlockAll();
-  const v = prompt("Apna Delta Homepage Balance (USDT) dalein:", cap.toFixed(2));
-  if (v && !isNaN(parseFloat(v)) && parseFloat(v) > 0) {
-    cap = parseFloat(v);
-    localStorage.setItem("mCapUsd", cap.toFixed(2));
-    render();
-  }
+async function pullPcSync() {
+  try {
+    const rawUrl = "https://" + "raw.githubusercontent." + "com/avayverma-png/delta-mobile-hud/main/live_sync.json?nocache=" + Date.now();
+    let r = await fetch(rawUrl, { cache: "no-store" });
+    if (!r.ok) {
+      const apiU = "https://" + "api.github." + "com/repos/avayverma-png/delta-mobile-hud/contents/live_sync.json?t=" + Date.now();
+      r = await fetch(apiU, { headers: { "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
+    }
+    if (r.ok) {
+      pcSyncState = await r.json();
+      if (pcSyncState.userCapUsd && parseFloat(pcSyncState.userCapUsd) > 0) {
+        cap = parseFloat(pcSyncState.userCapUsd);
+        localStorage.setItem("mCapUsd", cap.toFixed(2));
+      }
+      const jrn = pcSyncState.journal || { wins: 0, losses: 0, netUsd: 0, history: [] };
+      const tot = (jrn.wins || 0) + (jrn.losses || 0);
+      const wr = tot > 0 ? Math.round((jrn.wins / tot) * 100) : 0;
+      document.getElementById("sync-j-txt").textContent = `📊 Total: ${tot} | TP: ${jrn.wins || 0} | SL: ${jrn.losses || 0} (${wr}%) | $${(+jrn.netUsd || 0).toFixed(2)}`;
+
+      const hEl = document.getElementById("mob-hist");
+      if (hEl && Array.isArray(jrn.history) && jrn.history.length) {
+        hEl.innerHTML = jrn.history.slice(0, 6).map(h =>
+          `<div style="display:flex;justify-content:space-between;border-bottom:1px solid #0f172a;padding:2px 0;"><span>${h.time} | <b>${h.pair}</b> (${h.side})</span><span style="color:${h.pnl >= 0 ? "#00e699" : "#ff4d6d"};font-weight:bold;">${h.result} (${h.pnl >= 0 ? "+" : ""}$${(+h.pnl).toFixed(2)})</span></div>`
+        ).join("");
+      }
+      render();
+    }
+  } catch (e) {}
 }
 
 function calcEmaSeries(arr, n) {
-  const out = [];
-  let e = arr[0].close, k = 2 / (n + 1);
-  out.push(e);
+  const out = []; let e = arr[0].close, k = 2 / (n + 1); out.push(e);
   for (let i = 1; i < arr.length; i++) { e = arr[i].close * k + e * (1 - k); out.push(e); }
   return out;
 }
-
 function calcRsi(arr) {
-  let g = 0, l = 0;
-  const s = arr.slice(-15);
-  for (let i = 1; i < s.length; i++) {
-    const d = s[i].close - s[i - 1].close;
-    if (d >= 0) g += d; else l -= d;
-  }
+  let g = 0, l = 0; const s = arr.slice(-15);
+  for (let i = 1; i < s.length; i++) { const d = s[i].close - s[i - 1].close; if (d >= 0) g += d; else l -= d; }
   return 100 - (100 / (1 + (l === 0 ? 100 : g / l)));
 }
 
@@ -287,12 +227,7 @@ async function fetchCandles(sym, tf) {
     } catch (e) {}
   }
 }
-
-async function refreshAllCandles() {
-  await Promise.all(SYMS.flatMap(s => ["5m", "15m", "1h"].map(tf => fetchCandles(s, tf))));
-  render();
-}
-
+async function refreshAllCandles() { await Promise.all(SYMS.flatMap(s => ["5m", "15m", "1h"].map(tf => fetchCandles(s, tf)))); render(); }
 async function pollPrices() {
   for (const base of ENDPOINTS) {
     try {
@@ -303,14 +238,10 @@ async function pollPrices() {
           const v = parseFloat(it.close || it.mark_price);
           prices[it.symbol] = v;
           const arr = candles[it.symbol + "_" + curTf];
-          if (arr && arr.length) {
-            const last = arr[arr.length - 1];
-            last.close = v; last.high = Math.max(last.high, v); last.low = Math.min(last.low, v);
-          }
+          if (arr && arr.length) { const last = arr[arr.length - 1]; last.close = v; last.high = Math.max(last.high, v); last.low = Math.min(last.low, v); }
         }
       }
-      render();
-      break;
+      render(); break;
     } catch (e) {}
   }
 }
@@ -322,169 +253,73 @@ function drawChart(arr, dec) {
   if (!w || !h || !arr || arr.length < 10) return;
   cv.width = w * dpr; cv.height = h * dpr;
   const ctx = cv.getContext("2d");
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, w, h);
+  ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
 
   const vis = arr.slice(-55);
   const e9Full = calcEmaSeries(arr, 9).slice(-55);
   const e20Full = calcEmaSeries(arr, 20).slice(-55);
-
   let hi = -Infinity, lo = Infinity;
   vis.forEach(c => { if (c.high > hi) hi = c.high; if (c.low < lo) lo = c.low; });
-  const pad = (hi - lo) * 0.14 || 1;
-  hi += pad; lo -= pad;
+  const pad = (hi - lo) * 0.14 || 1; hi += pad; lo -= pad;
   const gy = v => h - 18 - ((v - lo) / (hi - lo)) * (h - 36);
   const sw = (w - 58) / vis.length;
 
-  // Grid & Price Axis
   ctx.strokeStyle = "#131c2e"; ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
-    const y = 18 + (i * (h - 36)) / 4;
-    const val = hi - (i * (hi - lo)) / 4;
+    const y = 18 + (i * (h - 36)) / 4, val = hi - (i * (hi - lo)) / 4;
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 54, y); ctx.stroke();
-    ctx.fillStyle = "#64748b"; ctx.font = "10px monospace";
-    ctx.fillText(val.toFixed(dec), w - 52, y + 3);
+    ctx.fillStyle = "#64748b"; ctx.font = "10px monospace"; ctx.fillText(val.toFixed(dec), w - 52, y + 3);
   }
 
-  // LIVE SHADED BUY AREA & SELL AREA ZONES ON CHART
-  const curE9 = e9Full[e9Full.length - 1];
-  const curE20 = e20Full[e20Full.length - 1];
+  // SELL AREA & BUY AREA Shaded Bands
+  const curE9 = e9Full[e9Full.length - 1], curE20 = e20Full[e20Full.length - 1];
   const zonePad = curSym === "XAUTUSD" ? 2.2 : 35.0;
-
-  // SELL AREA (Red Shaded Resistance/Pullback Band around EMA-20)
-  const sellTop = Math.max(curE9, curE20) + zonePad;
-  const sellBot = Math.min(curE9, curE20);
-  const ySellTop = gy(sellTop), ySellBot = gy(sellBot);
-  ctx.fillStyle = "rgba(255, 77, 109, 0.14)";
-  ctx.fillRect(0, ySellTop, w - 54, Math.max(6, ySellBot - ySellTop));
-  ctx.strokeStyle = "rgba(255, 77, 109, 0.65)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(0, ySellTop); ctx.lineTo(w - 54, ySellTop); ctx.stroke();
-  ctx.setLineDash([]);
+  const ySellTop = gy(Math.max(curE9, curE20) + zonePad), ySellBot = gy(Math.min(curE9, curE20));
+  ctx.fillStyle = "rgba(255, 77, 109, 0.14)"; ctx.fillRect(0, ySellTop, w - 54, Math.max(6, ySellBot - ySellTop));
   ctx.fillStyle = "rgba(255, 77, 109, 0.9)"; ctx.fillRect(w - 114, ySellTop - 11, 58, 11);
-  ctx.fillStyle = "#fff"; ctx.font = "bold 8px sans-serif";
-  ctx.fillText("SELL AREA", w - 110, ySellTop - 3);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 8px sans-serif"; ctx.fillText("SELL AREA", w - 110, ySellTop - 3);
 
-  // BUY AREA (Green Shaded Support/Pullback Band below EMA-20)
-  const buyTop = Math.max(curE9, curE20);
-  const buyBot = Math.min(curE9, curE20) - zonePad;
-  const yBuyTop = gy(buyTop), yBuyBot = gy(buyBot);
-  ctx.fillStyle = "rgba(0, 230, 153, 0.14)";
-  ctx.fillRect(0, yBuyTop, w - 54, Math.max(6, yBuyBot - yBuyTop));
-  ctx.strokeStyle = "rgba(0, 230, 153, 0.65)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(0, yBuyBot); ctx.lineTo(w - 54, yBuyBot); ctx.stroke();
-  ctx.setLineDash([]);
+  const yBuyTop = gy(Math.max(curE9, curE20)), yBuyBot = gy(Math.min(curE9, curE20) - zonePad);
+  ctx.fillStyle = "rgba(0, 230, 153, 0.14)"; ctx.fillRect(0, yBuyTop, w - 54, Math.max(6, yBuyBot - yBuyTop));
   ctx.fillStyle = "rgba(0, 230, 153, 0.9)"; ctx.fillRect(w - 110, yBuyBot + 1, 54, 11);
-  ctx.fillStyle = "#000"; ctx.font = "bold 8px sans-serif";
-  ctx.fillText("BUY AREA", w - 106, yBuyBot + 9);
+  ctx.fillStyle = "#000"; ctx.font = "bold 8px sans-serif"; ctx.fillText("BUY AREA", w - 106, yBuyBot + 9);
 
-  // Candlesticks
   vis.forEach((c, i) => {
-    const x = Math.round(4 + i * sw + sw / 2);
-    const up = c.close >= c.open;
-    ctx.strokeStyle = up ? "#00e699" : "#ff4d6d";
-    ctx.fillStyle = up ? "#00e699" : "#ff4d6d";
+    const x = Math.round(4 + i * sw + sw / 2), up = c.close >= c.open;
+    ctx.strokeStyle = up ? "#00e699" : "#ff4d6d"; ctx.fillStyle = up ? "#00e699" : "#ff4d6d";
     ctx.beginPath(); ctx.moveTo(x, gy(c.high)); ctx.lineTo(x, gy(c.low)); ctx.stroke();
-    const bw = Math.max(2.5, sw * 0.62);
-    const top = gy(Math.max(c.open, c.close));
-    const bh = Math.max(1.5, Math.abs(gy(c.open) - gy(c.close)));
+    const bw = Math.max(2.5, sw * 0.62), top = gy(Math.max(c.open, c.close)), bh = Math.max(1.5, Math.abs(gy(c.open) - gy(c.close)));
     ctx.fillRect(x - bw / 2, top, bw, bh);
   });
 
-  // EMA-9 (Blue) & EMA-20 (Yellow)
   [[e9Full, "#38bdf8"], [e20Full, "#facc15"]].forEach(([ser, col]) => {
     ctx.strokeStyle = col; ctx.lineWidth = 1.7; ctx.beginPath();
-    ser.forEach((v, i) => {
-      const x = 4 + i * sw + sw / 2, y = gy(v);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
+    ser.forEach((v, i) => { const x = 4 + i * sw + sw / 2, y = gy(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
     ctx.stroke();
   });
 
-  // ZigZag Swing Pivots (HH / HL / LH / LL) with L=3 so all mobile swings show clearly!
-  const rawP = [];
-  const L = 3;
-  for (let i = L; i < vis.length - L; i++) {
-    const c = vis[i], x = Math.round(4 + i * sw + sw / 2);
-    let isMax = true, isMin = true;
-    for (let k = 1; k <= L; k++) {
-      if (vis[i - k].high > c.high || vis[i + k].high >= c.high) isMax = false;
-      if (vis[i - k].low < c.low || vis[i + k].low <= c.low) isMin = false;
-    }
-    if (isMax) rawP.push({ x, y: gy(c.high), price: c.high, isH: true });
-    else if (isMin) rawP.push({ x, y: gy(c.low), price: c.low, isH: false });
-  }
-  const altP = [];
-  for (const pt of rawP) {
-    if (!altP.length) { altP.push(pt); continue; }
-    const last = altP[altP.length - 1];
-    if (last.isH === pt.isH) {
-      if (pt.isH && pt.price > last.price) altP[altP.length - 1] = pt;
-      if (!pt.isH && pt.price < last.price) altP[altP.length - 1] = pt;
-    } else altP.push(pt);
-  }
-  if (altP.length >= 2) {
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
-    altP.forEach((pt, idx) => { if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
-    ctx.stroke();
-  }
-  let pH = null, pL = null;
-  altP.forEach(pt => {
-    let lbl = pt.isH ? (pH === null || pt.price <= pH ? "LH" : "HH") : (pL === null || pt.price <= pL ? "LL" : "HL");
-    if (pt.isH) pH = pt.price; else pL = pt.price;
-    const py = pt.isH ? Math.max(13, pt.y - 4) : Math.min(h - 4, pt.y + 12);
-    ctx.fillStyle = pt.isH ? "rgba(255,77,109,0.95)" : "rgba(0,230,153,0.95)";
-    ctx.fillRect(pt.x - 11, py - 9, 22, 11);
-    ctx.fillStyle = pt.isH ? "#fff" : "#000";
-    ctx.font = "bold 8px sans-serif";
-    ctx.fillText(lbl, pt.x - 8, py - 1);
-  });
-
-    // Draw PC Synced Active Trade Entry, SL & TP Lines on Mobile Chart
+  // Active PC Synced Entry, SL, TP Lines
   const mAct = pcSyncState && pcSyncState.locked && pcSyncState.locked[curSym];
   if (mAct && mAct.status === "ACTIVE") {
     [[mAct.entry, "#38bdf8", "ENTRY"], [mAct.sl, "#ff4d6d", "SL"], [mAct.tp, "#00e699", "TP"]].forEach(([lvl, col, tag]) => {
       if (!lvl || lvl < lo || lvl > hi) return;
       const yL = gy(lvl);
-      ctx.save();
-      ctx.strokeStyle = col; ctx.setLineDash([5, 3]); ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(0, yL); ctx.lineTo(w - 54, yL); ctx.stroke();
-      ctx.restore();
+      ctx.save(); ctx.strokeStyle = col; ctx.setLineDash([5, 3]); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, yL); ctx.lineTo(w - 54, yL); ctx.stroke(); ctx.restore();
       ctx.fillStyle = col; ctx.fillRect(4, yL - 10, 44, 10);
-      ctx.fillStyle = "#000"; ctx.font = "bold 7.5px sans-serif";
-      ctx.fillText(tag, 7, yL - 2);
+      ctx.fillStyle = "#000"; ctx.font = "bold 7.5px sans-serif"; ctx.fillText(tag, 7, yL - 2);
     });
   }
 
-  // Live Price Tag
-  const lastP = vis[vis.length - 1].close;
-  const ly = gy(lastP);
+  const lastP = vis[vis.length - 1].close, ly = gy(lastP);
   ctx.fillStyle = "#38bdf8"; ctx.fillRect(w - 54, ly - 8, 54, 16);
-  ctx.fillStyle = "#000"; ctx.font = "bold 10px monospace";
-  ctx.fillText(lastP.toFixed(dec), w - 51, ly + 3);
-}
-
-function checkSignalAlert(sym, a5, p, b5, aligned, rsi, pad) {
-  if (!aligned || a5.length < 25) return;
-  const sc = a5[a5.length - 2];
-  if (lastAlertKey[sym] === sc.time) return;
-  const closed = a5.slice(0, -1);
-  const e9 = calcEmaSeries(closed, 9).slice(-1)[0];
-  const e20 = calcEmaSeries(closed, 20).slice(-1)[0];
-  const r3 = closed.slice(-3);
-
-  const bullTrig = b5 && r3.some(c => c.low <= Math.max(e9, e20) + pad * 0.25) && (rsi >= 42 && rsi <= 66) && (sc.close > sc.open) && (sc.close > e9) && (sc.close > e20) && (p >= sc.close);
-  const bearTrig = !b5 && r3.some(c => c.high >= Math.min(e9, e20) - pad * 0.25) && (rsi >= 34 && rsi <= 58) && (sc.close < sc.open) && (sc.close < e9) && (sc.close < e20) && (p <= sc.close);
-
-  if (bullTrig || bearTrig) {
-    lastAlertKey[sym] = sc.time;
-    playLoudAlert(sym, bullTrig ? "BUY" : "SELL");
-  }
+  ctx.fillStyle = "#000"; ctx.font = "bold 10px monospace"; ctx.fillText(lastP.toFixed(dec), w - 51, ly + 3);
 }
 
 function render() {
   updateSoundBtn();
   document.getElementById("clk").textContent = "⚡ " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    const riskUsd = cap * 0.05;
+  const riskUsd = cap * 0.05;
   const pB = prices.BTCUSD || 50000, pG = prices.XAUTUSD || 3630;
   const a5B = candles["BTCUSD_5m"] || [], a5G = candles["XAUTUSD_5m"] || [];
   let slB = 150.0;
@@ -499,37 +334,32 @@ function render() {
   }
   const btcLots = Math.max(1, Math.min(Math.floor((cap * 0.85 * 75) / (pB * 0.001)), Math.floor(riskUsd / (slB * 0.001))));
   const goldLots = Math.max(1, Math.min(Math.floor((cap * 0.85 * 75) / (pG * 0.01)), Math.floor(riskUsd / (slG * 0.01))));
-  document.getElementById("cap-txt").textContent = `Bal: ${cap.toFixed(2)} (5% Risk) → BTC[${slB.toFixed(0)}p]: ${btcLots}L | Gold[${slG.toFixed(1)}p]: ${goldLots}L (75x)`;
+  document.getElementById("cap-txt").textContent = `Bal: $${cap.toFixed(2)} (5% Risk) → BTC[${slB.toFixed(0)}p]: ${btcLots}L | Gold[${slG.toFixed(1)}p]: ${goldLots}L (75x)`;
 
   if (prices.BTCUSD) document.getElementById("tp-BTCUSD").textContent = "$" + prices.BTCUSD.toFixed(1);
   if (prices.XAUTUSD) document.getElementById("tp-XAUTUSD").textContent = "$" + prices.XAUTUSD.toFixed(2);
 
-  for (const s of SYMS) {
-    const pS = prices[s], a5S = candles[s + "_5m"], a15S = candles[s + "_15m"], a1hS = candles[s + "_1h"];
-    if (pS && a5S && a15S && a1hS) {
-      const b5S = calcEmaSeries(a5S, 9).slice(-1)[0] > calcEmaSeries(a5S, 20).slice(-1)[0];
-      const b15S = calcEmaSeries(a15S, 9).slice(-1)[0] > calcEmaSeries(a15S, 20).slice(-1)[0];
-      const b1hS = calcEmaSeries(a1hS, 9).slice(-1)[0] > calcEmaSeries(a1hS, 20).slice(-1)[0];
-      checkSignalAlert(s, a5S, pS, b5S, (b5S === b15S && b5S === b1hS), calcRsi(a5S), s === "XAUTUSD" ? 2.0 : 28.0);
-    }
-  }
-
-  const sym = curSym;
-  const p = prices[sym];
-  const dec = sym === "XAUTUSD" ? 2 : 1;
-  const pad = sym === "XAUTUSD" ? 2.0 : 28.0;
+  const sym = curSym, p = prices[sym], dec = sym === "XAUTUSD" ? 2 : 1, pad = sym === "XAUTUSD" ? 2.0 : 28.0;
   const a5 = candles[sym + "_5m"], a15 = candles[sym + "_15m"], a1h = candles[sym + "_1h"];
   drawChart(candles[sym + "_" + curTf], dec);
 
+  const act = pcSyncState && pcSyncState.locked && pcSyncState.locked[sym];
+  const aEl = document.getElementById("sync-act-txt");
+  if (aEl) {
+    if (act && act.status === "ACTIVE" && p) {
+      const pts = act.side === "BUY" ? (p - act.entry) : (act.entry - p);
+      aEl.textContent = `${act.side === "BUY" ? "🟢 BUY" : "🔴 SELL"} (${pts >= 0 ? "+" : ""}${pts.toFixed(dec)})`;
+      aEl.style.color = pts >= 0 ? "#00e699" : "#ff4d6d";
+    } else { aEl.textContent = "🟢 Live"; aEl.style.color = "#38bdf8"; }
+  }
+
   if (!p || !a5 || !a15 || !a1h) return;
-  const e9_5 = calcEmaSeries(a5, 9).slice(-1)[0];
-  const e20_5 = calcEmaSeries(a5, 20).slice(-1)[0];
+  const e9_5 = calcEmaSeries(a5, 9).slice(-1)[0], e20_5 = calcEmaSeries(a5, 20).slice(-1)[0];
   const b5 = e9_5 > e20_5;
   const b15 = calcEmaSeries(a15, 9).slice(-1)[0] > calcEmaSeries(a15, 20).slice(-1)[0];
   const b1h = calcEmaSeries(a1h, 9).slice(-1)[0] > calcEmaSeries(a1h, 20).slice(-1)[0];
   const aligned = (b5 === b15) && (b5 === b1h);
-  const rsi = calcRsi(a5);
-  const dist = Math.abs(p - e20_5);
+  const rsi = calcRsi(a5), dist = Math.abs(p - e20_5);
 
   let ready = 25;
   if (aligned) ready += 35;
@@ -551,61 +381,21 @@ function render() {
   bar.style.background = ready >= 80 ? "#00e699" : (aligned ? "#38bdf8" : "#f59e0b");
 
   const lots = sym === "BTCUSD" ? btcLots : goldLots;
-  const dirTxt = b5
-    ? `BUY Zone: $${(e20_5 - pad * 0.3).toFixed(dec)} – $${e9_5.toFixed(dec)} (Green Close > EMA20)`
-    : `SELL Zone: $${e9_5.toFixed(dec)} – $${(e20_5 + pad * 0.3).toFixed(dec)} (Red Close < EMA20)`;
-  document.getElementById("hud-plan").innerHTML =
-    `<b>Trade Size (${lots} Lots @ 75x):</b> ${aligned ? "✅ 5m+15m+1H Aligned!" : "⏳ Alignment ka wait karein."}<br>` +
-    `<b>Exact Entry Trigger:</b> ${dirTxt}`;
+  const slPts = sym === "BTCUSD" ? slB : slG;
+  const estSl = b5 ? (p - slPts) : (p + slPts);
+  const estTp = b5 ? (p + slPts * 2.5) : (p - slPts * 2.5);
+  const tradeInfo = (act && act.status === "ACTIVE")
+    ? `<b>🔥 LIVE ${act.side} @ $${(+act.entry).toFixed(dec)}</b> | <span style="color:#ff4d6d;">SL: $${(+act.sl).toFixed(dec)}</span> | <span style="color:#00e699;">TP: $${(+act.tp).toFixed(dec)}</span> | <b>RR 1:2.5</b>`
+    : `<b>Setup (${lots}L @ 75x | RR 1:2.5):</b> <span style="color:#ff4d6d;">SL: $${estSl.toFixed(dec)}</span> | <span style="color:#00e699;">TP: $${estTp.toFixed(dec)}</span>`;
+  const dirTxt = b5 ? `BUY Area: $${(e20_5 - pad * 0.3).toFixed(dec)} – $${e9_5.toFixed(dec)}` : `SELL Area: $${e9_5.toFixed(dec)} – $${(e20_5 + pad * 0.3).toFixed(dec)}`;
+  document.getElementById("hud-plan").innerHTML = `${tradeInfo}<br><b>Trigger:</b> ${dirTxt}`;
 }
 
-let pcSyncState = { userCapUsd: 170.0, locked: {}, journal: { wins: 0, losses: 0, netUsd: 0, history: [] } };
-async function pullPcSync() {
-  try {
-    const apiUrl = "https://" + "api.github." + "com/repos/avayverma-png/delta-mobile-hud/contents/live_sync.json?nocache=" + Date.now();
-    const r = await fetch(apiUrl, { headers: { "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
-    if (r.ok) {
-      pcSyncState = await r.json();
-      if (pcSyncState.userCapUsd && parseFloat(pcSyncState.userCapUsd) > 0) {
-        cap = parseFloat(pcSyncState.userCapUsd);
-        localStorage.setItem("mCapUsd", cap.toFixed(2));
-      }
-      const jrn = pcSyncState.journal || { wins: 0, losses: 0, netUsd: 0, history: [] };
-      const tot = jrn.wins + jrn.losses;
-      const wr = tot > 0 ? Math.round((jrn.wins / tot) * 100) : 0;
-      const jEl = document.getElementById("sync-j-txt");
-      if (jEl) jEl.textContent = "📊 TP: " + jrn.wins + " | SL: " + jrn.losses + " (" + wr + "%) | Net: $" + (+jrn.netUsd).toFixed(2);
-
-      const hEl = document.getElementById("mob-hist");
-      if (hEl && Array.isArray(jrn.history) && jrn.history.length) {
-        hEl.innerHTML = jrn.history.slice(0, 6).map(h =>
-          `<div style="display:flex;justify-content:space-between;border-bottom:1px solid #0f172a;padding:2px 0;"><span>${h.time} | <b>${h.pair}</b> (${h.side})</span><span style="color:${h.pnl >= 0 ? "#00e699" : "#ff4d6d"};font-weight:bold;">${h.result} (${h.pnl >= 0 ? "+" : ""}${(+h.pnl).toFixed(2)})</span></div>`
-        ).join("");
-      }
-
-      const act = pcSyncState.locked && pcSyncState.locked[curSym];
-      const aEl = document.getElementById("sync-act-txt");
-      if (aEl) {
-        if (act && act.status === "ACTIVE" && prices[curSym]) {
-          const pts = act.side === "BUY" ? (prices[curSym] - act.entry) : (act.entry - prices[curSym]);
-          aEl.textContent = (act.side === "BUY" ? "🟢 BUY @" : "🔴 SELL @") + act.entry + " (" + (pts >= 0 ? "+" : "") + pts.toFixed(curSym === "XAUTUSD" ? 2 : 1) + ")";
-          aEl.style.color = pts >= 0 ? "#00e699" : "#ff4d6d";
-        } else {
-          aEl.textContent = "🟢 PC Synced (Live)";
-          aEl.style.color = "#38bdf8";
-        }
-      }
-      render();
-    }
-  } catch (e) {}
-}
-setInterval(() => pullPcSync(false), 15000);
-pullPcSync();
 window.addEventListener("resize", render);
-refreshAllCandles();
-pollPrices();
+refreshAllCandles(); pollPrices(); pullPcSync();
 setInterval(pollPrices, 1500);
 setInterval(refreshAllCandles, 20000);
+setInterval(pullPcSync, 15000);
 </script>
 </body>
 </html>
