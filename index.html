@@ -86,7 +86,8 @@
       <span id="hud-rsi">RSI: --</span>
     </div>
     <div class="bar-bg"><div id="hud-bar" class="bar-fill" style="width:35%;background:#38bdf8;"></div></div>
-    <div id="hud-plan" class="plan-box">Tap anywhere or press '▶ Test' to activate high-volume siren alerts!</div>
+        <div id="hud-plan" class="plan-box">Loading live candles & sniper entry zone...</div>
+    <div id="mob-hist" style="background:#060910;border:1px solid #1e293b;border-radius:6px;padding:5px 8px;max-height:58px;overflow-y:auto;font-size:10.5px;color:#94a3b8;">📜 PC History: Syncing...</div>
   </div>
 
 <script>
@@ -552,23 +553,30 @@ function render() {
     `<b>Exact Entry Trigger:</b> ${dirTxt}`;
 }
 
-let pcSyncState = { locked: {}, journal: { wins: 0, losses: 0, netUsd: 0 } };
+let pcSyncState = { userCapUsd: 170.0, locked: {}, journal: { wins: 0, losses: 0, netUsd: 0, history: [] } };
 async function pullPcSync() {
   try {
-            const rawPublicUrl = "https://" + "raw.githubusercontent." + "com/avayverma-png/delta-mobile-hud/main/live_sync.json?t=" + Date.now();
-    const r = await fetch(rawPublicUrl, { cache: "no-store" });
+    const apiUrl = "https://" + "api.github." + "com/repos/avayverma-png/delta-mobile-hud/contents/live_sync.json?nocache=" + Date.now();
+    const r = await fetch(apiUrl, { headers: { "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
     if (r.ok) {
       pcSyncState = await r.json();
       if (pcSyncState.userCapUsd && parseFloat(pcSyncState.userCapUsd) > 0) {
         cap = parseFloat(pcSyncState.userCapUsd);
         localStorage.setItem("mCapUsd", cap.toFixed(2));
-        render();
       }
-      const jrn = pcSyncState.journal || { wins: 0, losses: 0, netUsd: 0 };
+      const jrn = pcSyncState.journal || { wins: 0, losses: 0, netUsd: 0, history: [] };
       const tot = jrn.wins + jrn.losses;
       const wr = tot > 0 ? Math.round((jrn.wins / tot) * 100) : 0;
       const jEl = document.getElementById("sync-j-txt");
       if (jEl) jEl.textContent = "📊 TP: " + jrn.wins + " | SL: " + jrn.losses + " (" + wr + "%) | Net: $" + (+jrn.netUsd).toFixed(2);
+
+      const hEl = document.getElementById("mob-hist");
+      if (hEl && Array.isArray(jrn.history) && jrn.history.length) {
+        hEl.innerHTML = jrn.history.slice(0, 6).map(h =>
+          `<div style="display:flex;justify-content:space-between;border-bottom:1px solid #0f172a;padding:2px 0;"><span>${h.time} | <b>${h.pair}</b> (${h.side})</span><span style="color:${h.pnl >= 0 ? "#00e699" : "#ff4d6d"};font-weight:bold;">${h.result} (${h.pnl >= 0 ? "+" : ""}${(+h.pnl).toFixed(2)})</span></div>`
+        ).join("");
+      }
+
       const act = pcSyncState.locked && pcSyncState.locked[curSym];
       const aEl = document.getElementById("sync-act-txt");
       if (aEl) {
@@ -577,14 +585,15 @@ async function pullPcSync() {
           aEl.textContent = (act.side === "BUY" ? "🟢 BUY @" : "🔴 SELL @") + act.entry + " (" + (pts >= 0 ? "+" : "") + pts.toFixed(curSym === "XAUTUSD" ? 2 : 1) + ")";
           aEl.style.color = pts >= 0 ? "#00e699" : "#ff4d6d";
         } else {
-          aEl.textContent = "🟢 PC Synced (Scanning)";
+          aEl.textContent = "🟢 PC Synced (Live)";
           aEl.style.color = "#38bdf8";
         }
       }
+      render();
     }
   } catch (e) {}
 }
-setInterval(pullPcSync, 4000);
+setInterval(pullPcSync, 12000);
 pullPcSync();
 window.addEventListener("resize", render);
 refreshAllCandles();
