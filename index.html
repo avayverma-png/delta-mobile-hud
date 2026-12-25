@@ -320,11 +320,12 @@ function drawChart(arr, dec) {
 
   let hi = -Infinity, lo = Infinity;
   vis.forEach(c => { if (c.high > hi) hi = c.high; if (c.low < lo) lo = c.low; });
-  const pad = (hi - lo) * 0.12 || 1;
+  const pad = (hi - lo) * 0.14 || 1;
   hi += pad; lo -= pad;
   const gy = v => h - 18 - ((v - lo) / (hi - lo)) * (h - 36);
   const sw = (w - 58) / vis.length;
 
+  // Grid & Price Axis
   ctx.strokeStyle = "#131c2e"; ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     const y = 18 + (i * (h - 36)) / 4;
@@ -334,20 +335,53 @@ function drawChart(arr, dec) {
     ctx.fillText(val.toFixed(dec), w - 52, y + 3);
   }
 
+  // LIVE SHADED BUY AREA & SELL AREA ZONES ON CHART
+  const curE9 = e9Full[e9Full.length - 1];
+  const curE20 = e20Full[e20Full.length - 1];
+  const zonePad = curSym === "XAUTUSD" ? 2.2 : 35.0;
+
+  // SELL AREA (Red Shaded Resistance/Pullback Band around EMA-20)
+  const sellTop = Math.max(curE9, curE20) + zonePad;
+  const sellBot = Math.min(curE9, curE20);
+  const ySellTop = gy(sellTop), ySellBot = gy(sellBot);
+  ctx.fillStyle = "rgba(255, 77, 109, 0.14)";
+  ctx.fillRect(0, ySellTop, w - 54, Math.max(6, ySellBot - ySellTop));
+  ctx.strokeStyle = "rgba(255, 77, 109, 0.65)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, ySellTop); ctx.lineTo(w - 54, ySellTop); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(255, 77, 109, 0.9)"; ctx.fillRect(w - 114, ySellTop - 11, 58, 11);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 8px sans-serif";
+  ctx.fillText("SELL AREA", w - 110, ySellTop - 3);
+
+  // BUY AREA (Green Shaded Support/Pullback Band below EMA-20)
+  const buyTop = Math.max(curE9, curE20);
+  const buyBot = Math.min(curE9, curE20) - zonePad;
+  const yBuyTop = gy(buyTop), yBuyBot = gy(buyBot);
+  ctx.fillStyle = "rgba(0, 230, 153, 0.14)";
+  ctx.fillRect(0, yBuyTop, w - 54, Math.max(6, yBuyBot - yBuyTop));
+  ctx.strokeStyle = "rgba(0, 230, 153, 0.65)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, yBuyBot); ctx.lineTo(w - 54, yBuyBot); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(0, 230, 153, 0.9)"; ctx.fillRect(w - 110, yBuyBot + 1, 54, 11);
+  ctx.fillStyle = "#000"; ctx.font = "bold 8px sans-serif";
+  ctx.fillText("BUY AREA", w - 106, yBuyBot + 9);
+
+  // Candlesticks
   vis.forEach((c, i) => {
     const x = Math.round(4 + i * sw + sw / 2);
     const up = c.close >= c.open;
     ctx.strokeStyle = up ? "#00e699" : "#ff4d6d";
     ctx.fillStyle = up ? "#00e699" : "#ff4d6d";
     ctx.beginPath(); ctx.moveTo(x, gy(c.high)); ctx.lineTo(x, gy(c.low)); ctx.stroke();
-    const bw = Math.max(2, sw * 0.62);
+    const bw = Math.max(2.5, sw * 0.62);
     const top = gy(Math.max(c.open, c.close));
     const bh = Math.max(1.5, Math.abs(gy(c.open) - gy(c.close)));
     ctx.fillRect(x - bw / 2, top, bw, bh);
   });
 
+  // EMA-9 (Blue) & EMA-20 (Yellow)
   [[e9Full, "#38bdf8"], [e20Full, "#facc15"]].forEach(([ser, col]) => {
-    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.7; ctx.beginPath();
     ser.forEach((v, i) => {
       const x = 4 + i * sw + sw / 2, y = gy(v);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -355,6 +389,46 @@ function drawChart(arr, dec) {
     ctx.stroke();
   });
 
+  // ZigZag Swing Pivots (HH / HL / LH / LL) with L=3 so all mobile swings show clearly!
+  const rawP = [];
+  const L = 3;
+  for (let i = L; i < vis.length - L; i++) {
+    const c = vis[i], x = Math.round(4 + i * sw + sw / 2);
+    let isMax = true, isMin = true;
+    for (let k = 1; k <= L; k++) {
+      if (vis[i - k].high > c.high || vis[i + k].high >= c.high) isMax = false;
+      if (vis[i - k].low < c.low || vis[i + k].low <= c.low) isMin = false;
+    }
+    if (isMax) rawP.push({ x, y: gy(c.high), price: c.high, isH: true });
+    else if (isMin) rawP.push({ x, y: gy(c.low), price: c.low, isH: false });
+  }
+  const altP = [];
+  for (const pt of rawP) {
+    if (!altP.length) { altP.push(pt); continue; }
+    const last = altP[altP.length - 1];
+    if (last.isH === pt.isH) {
+      if (pt.isH && pt.price > last.price) altP[altP.length - 1] = pt;
+      if (!pt.isH && pt.price < last.price) altP[altP.length - 1] = pt;
+    } else altP.push(pt);
+  }
+  if (altP.length >= 2) {
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
+    altP.forEach((pt, idx) => { if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+    ctx.stroke();
+  }
+  let pH = null, pL = null;
+  altP.forEach(pt => {
+    let lbl = pt.isH ? (pH === null || pt.price <= pH ? "LH" : "HH") : (pL === null || pt.price <= pL ? "LL" : "HL");
+    if (pt.isH) pH = pt.price; else pL = pt.price;
+    const py = pt.isH ? Math.max(13, pt.y - 4) : Math.min(h - 4, pt.y + 12);
+    ctx.fillStyle = pt.isH ? "rgba(255,77,109,0.95)" : "rgba(0,230,153,0.95)";
+    ctx.fillRect(pt.x - 11, py - 9, 22, 11);
+    ctx.fillStyle = pt.isH ? "#fff" : "#000";
+    ctx.font = "bold 8px sans-serif";
+    ctx.fillText(lbl, pt.x - 8, py - 1);
+  });
+
+  // Live Price Tag
   const lastP = vis[vis.length - 1].close;
   const ly = gy(lastP);
   ctx.fillStyle = "#38bdf8"; ctx.fillRect(w - 54, ly - 8, 54, 16);
