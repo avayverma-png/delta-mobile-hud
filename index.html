@@ -555,11 +555,10 @@ function render() {
 let pcSyncState = { locked: {}, journal: { wins: 0, losses: 0, netUsd: 0 } };
 async function pullPcSync() {
   try {
-        const apiPublicUrl = "https://" + "api.github." + "com/repos/avayverma-png/delta-mobile-hud/contents/live_sync.json?t=" + Date.now();
-    const r = await fetch(apiPublicUrl);
+            const rawPublicUrl = "https://" + "raw.githubusercontent." + "com/avayverma-png/delta-mobile-hud/main/live_sync.json?t=" + Date.now();
+    const r = await fetch(rawPublicUrl, { cache: "no-store" });
     if (r.ok) {
-      const wrap = await r.json();
-      pcSyncState = JSON.parse(decodeURIComponent(escape(atob(wrap.content.replace(/\n/g, "")))));
+      pcSyncState = await r.json();
       if (pcSyncState.userCapUsd && parseFloat(pcSyncState.userCapUsd) > 0) {
         cap = parseFloat(pcSyncState.userCapUsd);
         localStorage.setItem("mCapUsd", cap.toFixed(2));
