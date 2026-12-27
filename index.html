@@ -304,12 +304,15 @@ function render() {
   document.getElementById("hud-rsi").innerHTML = `RSI: <b>${rsi.toFixed(1)}</b>`;
   const bar = document.getElementById("hud-bar"); bar.style.width = ready + "%"; bar.style.background = ready >= 90 ? "#00e699" : "#38bdf8";
 
+    const buyTrigP = sma25_5 * (1 - minK / 100);
+  const sellTrigP = sma25_5 * (1 + minK / 100);
   const lots = sym === "BTCUSD" ? btcLots : goldLots, slPts = sym === "BTCUSD" ? slB : slG;
   const estSl = kairi <= 0 ? (p - slPts) : (p + slPts);
-  const tradeInfo = (act && act.status === "ACTIVE")
-    ? `<b>🔥 LIVE ${act.side} @ ${(+act.entry).toFixed(dec)}</b> | <span style="color:#ff4d6d;">SL: ${(+act.sl).toFixed(dec)}</span> | <span style="color:#00e699;">TP (25-SMA): ${(+act.tp).toFixed(dec)}</span>`
-    : `<b>BNF Size (${lots}L @ 75x):</b> <span style="color:#ff4d6d;">SL: ${estSl.toFixed(dec)}</span> | <span style="color:#00e699;">TP (25-SMA): ${sma25_5.toFixed(dec)}</span>`;
-  document.getElementById("hud-plan").innerHTML = `${tradeInfo}<br><b>Rule:</b> Kairi ±${minK}% + RSI ≤32 / ≥68 + Reversal Close → Snap-Back to 25-SMA`;
+  const liveMsg = (act && act.status === "ACTIVE")
+    ? `<b>🔥 BNF ${act.side} ACTIVE @ ${(+act.entry).toFixed(dec)}</b> | <span style="color:#ff4d6d;">SL: ${(+act.sl).toFixed(dec)}</span> | <span style="color:#00e699;">TP (25-SMA): ${(+act.tp).toFixed(dec)}</span><br><b>Rule:</b> Price ke <b>25-SMA (${sma25_5.toFixed(dec)})</b> par snap-back hote hi profit book hoga!`
+    : `<b>⚡ BNF LIVE CHAT (${lots}L @ 75x):</b> Price <b>${p.toFixed(dec)}</b> | 25-SMA: <b>${sma25_5.toFixed(dec)}</b> | Kairi: <b>${kairi >= 0 ? "+" : ""}${kairi.toFixed(2)}%</b><br>` +
+      `<b>Exact Zones:</b> Panic BUY: <b>≤ ${buyTrigP.toFixed(dec)}</b> (RSI ≤32) | Spike SELL: <b>≥ ${sellTrigP.toFixed(dec)}</b> (RSI ≥68) | Est SL: <b>${estSl.toFixed(dec)}</b>`;
+  document.getElementById("hud-plan").innerHTML = liveMsg;
 }
 
 window.addEventListener("resize", render);
