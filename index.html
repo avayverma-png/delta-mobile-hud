@@ -291,13 +291,13 @@ function render() {
   if (!p || !a5 || !a15 || !a1h) return;
     const sma25_5 = a5.slice(-25).reduce((s, c) => s + c.close, 0) / 25;
   const kairi = ((p - sma25_5) / sma25_5) * 100;
-  const minK = sym === "XAUTUSD" ? 0.25 : 0.65;
+  const minK = sym === "XAUTUSD" ? 0.22 : 0.55;
   const rsi = calcRsi(a5);
-  let ready = Math.min(100, Math.round((Math.abs(kairi) / minK) * 65 + ((rsi <= 32 || rsi >= 68) ? 35 : 10)));
+  let ready = Math.min(100, Math.round((Math.abs(kairi) / minK) * 65 + ((rsi <= 30 || rsi >= 70) ? 35 : 10)));
 
   document.getElementById("hud-title").textContent = `${sym} [BNF 25-SMA MODE]`;
   const badge = document.getElementById("hud-badge");
-  badge.textContent = (kairi <= -minK && rsi <= 32) ? `🟢 BNF BUY READY (${ready}%)` : ((kairi >= minK && rsi >= 68) ? `🔴 BNF SELL READY (${ready}%)` : `⏳ STRETCHING (${ready}%)`);
+  badge.textContent = (kairi <= -minK && rsi <= 30) ? `🟢 BNF BUY READY (${ready}%)` : ((kairi >= minK && rsi >= 70) ? `🔴 BNF SELL READY (${ready}%)` : `⏳ STRETCHING (${ready}%)`);
   badge.style.background = ready >= 90 ? "#00e699" : "#1e293b"; badge.style.color = ready >= 90 ? "#000" : "#fff";
   document.getElementById("hud-tfs").innerHTML = `25-SMA: <b>${sma25_5.toFixed(dec)}</b>`;
   document.getElementById("hud-ema").innerHTML = `Kairi %: <b>${kairi >= 0 ? "+" : ""}${kairi.toFixed(2)}%</b>`;
