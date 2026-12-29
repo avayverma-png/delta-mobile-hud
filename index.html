@@ -206,7 +206,12 @@ function drawChart(sym, arr, act) {
     ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag, 6, yZ - 2);
   });
 
-    const orderUsdM = marginUsd * 75;
+      const atr14 = arr5.slice(-15, -1).reduce((s, c) => s + (c.high - c.low), 0) / 14;
+  const slPts = Math.max(atr14 * 1.35, sym === "BTCUSD" ? 80 : (sym === "ETHUSD" ? 5 : (sym === "SOLUSD" ? 0.45 : 3.5)));
+  const maxLots = Math.max(1, Math.floor((cap * 0.85 * 75) / (p * CVAL[sym])));
+  const lots = Math.max(1, Math.min(maxLots, Math.floor(riskUsd / (slPts * CVAL[sym]))));
+  const marginUsd = (lots * p * CVAL[sym]) / 75;
+  const orderUsdM = marginUsd * 75;
   if (act && act.status === "ACTIVE") {
     if (lastSoundKey[sym] !== act.entry) { lastSoundKey[sym] = act.entry; testSiren(); }
     const pts = act.side === "BUY" ? (p - act.entry) : (act.entry - p);
