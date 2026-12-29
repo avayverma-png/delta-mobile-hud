@@ -206,63 +206,21 @@ function drawChart(sym, arr, act) {
     ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag, 6, yZ - 2);
   });
 
-  if (act && act.status === "ACTIVE") {
-    [[act.entry, "#38bdf8", "ENTRY"], [act.sl, "#ff4d6d", "SL"], [act.tp, "#00e699", "TP"]].forEach(([lvl, col, tag]) => {
-      if (!lvl || lvl < lo || lvl > hi) return;
-      const yL = gy(lvl);
-      ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, yL); ctx.lineTo(w - 50, yL); ctx.stroke();
-      ctx.fillStyle = col; ctx.fillRect(w - 88, yL - 9, 36, 9);
-      ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag, w - 85, yL - 2);
-    });
-  }
-}
-
-function render() {
-  const riskUsd = cap * 0.05;
-  document.getElementById("cap-txt").textContent = `💰 Bal: $${cap.toFixed(2)} (5% Risk: $${riskUsd.toFixed(2)})`;
-  SYMS.forEach(s => { if (prices[s]) document.getElementById("tp-" + s).textContent = "$" + prices[s].toFixed(DEC[s]); });
-
-  const sym = curSym, p = prices[sym], dec = DEC[sym];
-  const arr5 = candles[sym + "_5m"] || [], arrV = candles[sym + "_" + curTf] || arr5;
-  const act = pcState && pcState.locked && pcState.locked[sym];
-  drawChart(sym, arrV, act);
-
-  if (!p || arr5.length < 26) return;
-  const sma25 = arr5.slice(-26, -1).reduce((s, c) => s + c.close, 0) / 25;
-  const kairi = ((p - sma25) / sma25) * 100;
-  const minK = MINK[sym];
-  const rsi = calcWilderRsi(arr5.slice(0, -1), 14);
-  const atr14 = arr5.slice(-15, -1).reduce((s, c) => s + (c.high - c.low), 0) / 14;
-  const slPts = Math.max(atr14 * 1.35, sym === "BTCUSD" ? 80 : (sym === "ETHUSD" ? 5 : (sym === "SOLUSD" ? 0.45 : 3.5)));
-  const maxLots = Math.max(1, Math.floor((cap * 0.85 * 75) / (p * CVAL[sym])));
-  const lots = Math.max(1, Math.min(maxLots, Math.floor(riskUsd / (slPts * CVAL[sym]))));
-  const marginUsd = (lots * p * CVAL[sym]) / 75;
-
-  const sellTrig = sma25 * (1 + minK / 100), buyTrig = sma25 * (1 - minK / 100);
-  const dSell = Math.max(0, sellTrig - p), dBuy = Math.max(0, p - buyTrig);
-  const stretchPct = Math.min(100, Math.round((Math.abs(kairi) / minK) * 100));
-  const isBull = dBuy <= dSell;
-  const zTarget = isBull ? buyTrig : sellTrig, distAway = isBull ? dBuy : dSell;
-
-  document.getElementById("b-title").textContent = `⚡ ${sym} BNF FEED ($${p.toFixed(dec)})`;
-  const bar = document.getElementById("b-bar");
-  bar.style.width = stretchPct + "%";
-  bar.style.background = stretchPct >= 90 ? "#00e699" : (stretchPct >= 60 ? "#facc15" : "#38bdf8");
-
+    const orderUsdM = marginUsd * 75;
   if (act && act.status === "ACTIVE") {
     if (lastSoundKey[sym] !== act.entry) { lastSoundKey[sym] = act.entry; testSiren(); }
     const pts = act.side === "BUY" ? (p - act.entry) : (act.entry - p);
     document.getElementById("b-stat").textContent = `🔥 ${act.side} (${pts >= 0 ? "+" : ""}${pts.toFixed(dec)})`;
     document.getElementById("mentor-box").innerHTML =
-      `<b>🔥 ACTIVE ${act.side} @ $${(+act.entry).toFixed(dec)}</b><br>` +
-      `SL: <b style="color:#ff4d6d;">$${(+act.sl).toFixed(dec)}</b> | TP (25-SMA): <b style="color:#00e699;">$${(+act.tp).toFixed(dec)}</b><br>` +
-      `<b>BNF Rule:</b> 70% profit 25-SMA ($${sma25.toFixed(dec)}) par book hoga & SL entry par lock hoga!`;
+      `<b>🔥 ACTIVE ${act.side} @ ${(+act.entry).toFixed(dec)}</b> | <span style="color:#00e699;">${marginUsd.toFixed(2)} (${orderUsdM.toFixed(1)} @75x)</span><br>` +
+      `SL: <b style="color:#ff4d6d;">${(+act.sl).toFixed(dec)}</b> | TP (25-SMA): <b style="color:#00e699;">${(+act.tp).toFixed(dec)}</b><br>` +
+      `<b>BNF Rule:</b> 70% profit 25-SMA (${sma25.toFixed(dec)}) par book hoga & SL entry par lock hoga!`;
   } else {
     document.getElementById("b-stat").textContent = `Stretch: ${stretchPct}% | RSI: ${rsi.toFixed(0)}`;
     document.getElementById("mentor-box").innerHTML =
       `<b>1. Rubber-Band Stretch:</b> <b>${stretchPct}%</b> (${kairi >= 0 ? "+" : ""}${kairi.toFixed(2)}% / ±${minK}%) | RSI: <b>${rsi.toFixed(0)}</b><br>` +
-      `<b>2. Kiska Wait Hai:</b> Price ko <b>$${distAway.toFixed(dec)}</b> aur ${isBull ? "gir kar" : "badh kar"} <b style="color:${isBull ? "#00e699" : "#ff4d6d"};">$${zTarget.toFixed(dec)}</b> touch karne dein.<br>` +
-      `<b>3. Kab Lena Hai:</b> Zone + <b>${isBull ? "RSI ≤ 30 & Green Close" : "RSI ≥ 70 & Red Close"}</b> par <b>$${marginUsd.toFixed(2)} (${lots}L @75x)</b> ${isBull ? "BUY" : "SELL"} lein → Target 25-SMA <b>$${sma25.toFixed(dec)}</b>.`;
+      `<b>2. Kiska Wait Hai:</b> Price ko <b>${distAway.toFixed(dec)}</b> aur ${isBull ? "gir kar" : "badh kar"} <b style="color:${isBull ? "#00e699" : "#ff4d6d"};">${zTarget.toFixed(dec)}</b> touch karne dein.<br>` +
+      `<b>3. Kab & Kitne USD Ka Lena Hai:</b> Zone + <b>${isBull ? "RSI ≤ 30 & Green Close" : "RSI ≥ 70 & Red Close"}</b> par <b style="color:#00e699;">${marginUsd.toFixed(2)} Margin (${orderUsdM.toFixed(1)} Value @75x)</b> ${isBull ? "BUY" : "SELL"} lein → Target 25-SMA <b>${sma25.toFixed(dec)}</b>.`;
   }
 }
 
