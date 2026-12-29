@@ -168,7 +168,18 @@ async function pullPcSync() {
 }
 
 function calcEmaSeries(arr, n) { const out = []; let e = arr[0].close, k = 2 / (n + 1); out.push(e); for (let i = 1; i < arr.length; i++) { e = arr[i].close * k + e * (1 - k); out.push(e); } return out; }
-function calcRsi(arr) { let g = 0, l = 0; const s = arr.slice(-15); for (let i = 1; i < s.length; i++) { const d = s[i].close - s[i - 1].close; if (d >= 0) g += d; else l -= d; } return 100 - (100 / (1 + (l === 0 ? 100 : g / l))); }
+function calcRsi(arr) {
+  if (!arr || arr.length <= 14) return 50;
+  let g = 0, l = 0;
+  for (let i = 1; i <= 14; i++) { const d = arr[i].close - arr[i - 1].close; if (d >= 0) g += d; else l -= d; }
+  let ag = g / 14, al = l / 14;
+  for (let i = 15; i < arr.length; i++) {
+    const d = arr[i].close - arr[i - 1].close;
+    ag = (ag * 13 + (d > 0 ? d : 0)) / 14;
+    al = (al * 13 + (d < 0 ? -d : 0)) / 14;
+  }
+  return 100 - (100 / (1 + (al === 0 ? 100 : ag / al)));
+}
 
 async function fetchCandles(sym, tf) {
   const step = { "5m": 300, "15m": 900, "1h": 3600 }[tf], end = Math.floor(Date.now() / 1000), start = end - step * 75;
