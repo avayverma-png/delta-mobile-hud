@@ -304,7 +304,7 @@ function render() {
   document.getElementById("hud-rsi").innerHTML = `RSI: <b>${rsi.toFixed(1)}</b>`;
   const bar = document.getElementById("hud-bar"); bar.style.width = ready + "%"; bar.style.background = ready >= 90 ? "#00e699" : "#38bdf8";
 
-      const buyTrigP = sma25_5 * (1 - minK / 100);
+        const buyTrigP = sma25_5 * (1 - minK / 100);
   const sellTrigP = sma25_5 * (1 + minK / 100);
   const distToBuyM = Math.max(0, p - buyTrigP);
   const distToSellM = Math.max(0, sellTrigP - p);
