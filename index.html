@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#060910">
-<title>Takashi Kotegawa (BNF) 4-Pair Mobile HUD</title>
+<title>BNF 4-Pair Mobile HUD</title>
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { width:100%; height:100dvh; background:#060910; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; overflow:hidden; display:flex; flex-direction:column; }
@@ -59,14 +59,16 @@
   <div class="bottom">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <b id="b-title" style="color:#facc15;font-size:11.5px;">⚡ BTCUSD BNF FEED</b>
-      <span id="b-stat" style="color:#38bdf8;font-size:10.5px;font-weight:bold;">Scanning...</span>
+      <span id="b-stat" style="color:#38bdf8;font-size:10.5px;font-weight:bold;">Loading...</span>
     </div>
     <div class="bar-bg"><div id="b-bar" class="bar-fill" style="width:20%;background:#38bdf8;"></div></div>
-    <div id="mentor-box" class="mentor">Loading live 25-SMA & BNF Mentor Guide...</div>
+    <div id="mentor-box" class="mentor">Connecting to Delta India live feed...</div>
   </div>
 
 <script>
-const ENDPOINTS = ["https://" + "api.india." + "delta.exchange", "https://" + "cdn.india." + "deltaex.org"];
+const EP1 = "https://" + "api.india." + "delta.exchange";
+const EP2 = "https://" + "cdn.india." + "deltaex.org";
+const ENDPOINTS = [EP1, EP2];
 const SYMS = ["BTCUSD", "ETHUSD", "SOLUSD", "XAUTUSD"];
 const CVAL = { BTCUSD: 0.001, ETHUSD: 0.01, SOLUSD: 1.0, XAUTUSD: 0.01 };
 const MINK = { BTCUSD: 0.55, ETHUSD: 0.65, SOLUSD: 0.85, XAUTUSD: 0.22 };
@@ -93,9 +95,9 @@ function testSiren(e) {
   g.gain.exponentialRampToValueAtTime(0.01, now + 3.0);
   osc.connect(g); g.connect(audioCtx.destination); osc.start(now); osc.stop(now + 3.0);
 }
-function goFS() { unlockAudio(); const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(()=>{}); else if (document.exitFullscreen) document.exitFullscreen().catch(()=>{}); }
-function setSym(s) { unlockAudio(); curSym = s; SYMS.forEach(x => document.getElementById("tab-" + x).classList.toggle("active", x === s)); render(); }
-function setTf(t) { unlockAudio(); curTf = t; ["5m","15m","1h"].forEach(x => document.getElementById("tf-" + x).classList.toggle("active", x === t)); render(); }
+function goFS() { unlockAudio(); const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(function(){}); else if (document.exitFullscreen) document.exitFullscreen().catch(function(){}); }
+function setSym(s) { unlockAudio(); curSym = s; SYMS.forEach(function(x){ document.getElementById("tab-" + x).classList.toggle("active", x === s); }); render(); }
+function setTf(t) { unlockAudio(); curTf = t; ["5m","15m","1h"].forEach(function(x){ document.getElementById("tf-" + x).classList.toggle("active", x === t); }); render(); }
 function editBal(e) { if (e) e.stopPropagation(); const v = prompt("Apna Balance (USDT) dalein:", cap.toFixed(2)); if (v && !isNaN(parseFloat(v)) && parseFloat(v) > 0) { cap = parseFloat(v); localStorage.setItem("mCapUsd", cap.toFixed(2)); render(); } }
 
 async function syncNow(e) {
@@ -110,14 +112,15 @@ async function syncNow(e) {
       if (pcState.userCapUsd > 0) { cap = parseFloat(pcState.userCapUsd); localStorage.setItem("mCapUsd", cap.toFixed(2)); }
       const j = pcState.journal || { wins: 0, losses: 0, netUsd: 0 };
       const tot = j.wins + j.losses, wr = tot > 0 ? Math.round((j.wins / tot) * 100) : 0;
-      document.getElementById("j-txt").textContent = `TP: ${j.wins} | SL: ${j.losses} | Win: ${wr}% ($${(+j.netUsd).toFixed(2)})`;
+      document.getElementById("j-txt").textContent = "TP: " + j.wins + " | SL: " + j.losses + " | Win: " + wr + "% ($" + (+j.netUsd).toFixed(2) + ")";
       render();
     }
   } catch (err) {}
-  if (btn) { btn.textContent = "✅ Synced"; setTimeout(() => btn.textContent = "🔄 Sync PC", 2000); }
+  if (btn) { btn.textContent = "✅ Synced"; setTimeout(function(){ btn.textContent = "🔄 Sync PC"; }, 2000); }
 }
 
-function calcWilderRsi(arr, period = 14) {
+function calcWilderRsi(arr, period) {
+  period = period || 14;
   if (!arr || arr.length <= period) return 50;
   let g = 0, l = 0;
   for (let i = 1; i <= period; i++) { const d = arr[i].close - arr[i - 1].close; if (d >= 0) g += d; else l -= d; }
@@ -132,22 +135,34 @@ function calcWilderRsi(arr, period = 14) {
 
 async function fetchCandles(sym, tf) {
   const step = { "5m": 300, "15m": 900, "1h": 3600 }[tf], end = Math.floor(Date.now() / 1000), start = end - step * 75;
-  for (const base of ENDPOINTS) {
+  for (let idx = 0; idx < ENDPOINTS.length; idx++) {
     try {
-      const r = await fetch(`${base}/v2/history/candles?resolution=${tf}&symbol=${sym}&start=${start}&end=${end}`);
+      const r = await fetch(ENDPOINTS[idx] + "/v2/history/candles?resolution=" + tf + "&symbol=" + sym + "&start=" + start + "&end=" + end);
       const j = await r.json();
-      if (j && j.result && j.result.length >= 25) { candles[sym + "_" + tf] = j.result.map(c => ({ time: +c.time, open: +c.open, high: +c.high, low: +c.low, close: +c.close })).sort((a,b) => a.time - b.time); return; }
+      if (j && j.result && j.result.length >= 25) {
+        candles[sym + "_" + tf] = j.result.map(function(c){ return { time: +c.time, open: +c.open, high: +c.high, low: +c.low, close: +c.close }; }).sort(function(a,b){ return a.time - b.time; });
+        return;
+      }
     } catch (e) {}
   }
 }
-async function refreshCandles() { await Promise.all(SYMS.flatMap(s => ["5m","15m","1h"].map(tf => fetchCandles(s, tf)))); render(); }
+async function refreshCandles() {
+  const tasks = [];
+  SYMS.forEach(function(s){ ["5m","15m","1h"].forEach(function(tf){ tasks.push(fetchCandles(s, tf)); }); });
+  await Promise.all(tasks);
+  render();
+}
 async function pollPrices() {
-  for (const base of ENDPOINTS) {
+  for (let idx = 0; idx < ENDPOINTS.length; idx++) {
     try {
-      const r = await fetch(base + "/v2/tickers"), j = await r.json();
-      for (const it of (j.result || [])) {
-        if (SYMS.includes(it.symbol)) {
-          const v = parseFloat(it.close || it.mark_price); prices[it.symbol] = v;
+      const r = await fetch(ENDPOINTS[idx] + "/v2/tickers");
+      const j = await r.json();
+      const list = j.result || [];
+      for (let i = 0; i < list.length; i++) {
+        const it = list[i];
+        if (SYMS.indexOf(it.symbol) !== -1) {
+          const v = parseFloat(it.close || it.mark_price);
+          prices[it.symbol] = v;
           const arr = candles[it.symbol + "_" + curTf];
           if (arr && arr.length) { const last = arr[arr.length - 1]; last.close = v; last.high = Math.max(last.high, v); last.low = Math.min(last.low, v); }
         }
@@ -165,9 +180,9 @@ function drawChart(sym, arr, act) {
 
   const vis = arr.slice(-45), dec = DEC[sym];
   let hi = -Infinity, lo = Infinity;
-  vis.forEach(c => { if (c.high > hi) hi = c.high; if (c.low < lo) lo = c.low; });
+  vis.forEach(function(c){ if (c.high > hi) hi = c.high; if (c.low < lo) lo = c.low; });
   const pad = (hi - lo) * 0.14 || 1; hi += pad; lo -= pad;
-  const gy = v => h - 14 - ((v - lo) / (hi - lo)) * (h - 28), sw = (w - 52) / vis.length;
+  const gy = function(v){ return h - 14 - ((v - lo) / (hi - lo)) * (h - 28); }, sw = (w - 52) / vis.length;
 
   ctx.strokeStyle = "#131c2e"; ctx.lineWidth = 1;
   for (let i = 0; i <= 3; i++) {
@@ -176,7 +191,7 @@ function drawChart(sym, arr, act) {
     ctx.fillStyle = "#64748b"; ctx.font = "9px monospace"; ctx.fillText(val.toFixed(dec), w - 48, y + 3);
   }
 
-  vis.forEach((c, i) => {
+  vis.forEach(function(c, i){
     const x = Math.round(3 + i * sw + sw / 2), up = c.close >= c.open;
     ctx.strokeStyle = up ? "#00e699" : "#ff4d6d"; ctx.fillStyle = up ? "#00e699" : "#ff4d6d";
     ctx.beginPath(); ctx.moveTo(x, gy(c.high)); ctx.lineTo(x, gy(c.low)); ctx.stroke();
@@ -189,7 +204,7 @@ function drawChart(sym, arr, act) {
   for (let i = 0; i < vis.length; i++) {
     const gIdx = arr.length - vis.length + i;
     const slc = arr.slice(Math.max(0, gIdx - 24), gIdx + 1);
-    const s25 = slc.reduce((s, c) => s + c.close, 0) / slc.length;
+    const s25 = slc.reduce(function(s, c){ return s + c.close; }, 0) / slc.length;
     lastSma = s25;
     const x = 3 + i * sw + sw / 2, y = gy(s25);
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -197,7 +212,8 @@ function drawChart(sym, arr, act) {
   ctx.stroke();
 
   const minK = MINK[sym];
-  [[lastSma * (1 + minK / 100), "rgba(255,77,109,0.75)", "SELL ZONE"], [lastSma * (1 - minK / 100), "rgba(0,230,153,0.75)", "BUY ZONE"]].forEach(([lvl, col, tag]) => {
+  [[lastSma * (1 + minK / 100), "rgba(255,77,109,0.75)", "SELL ZONE"], [lastSma * (1 - minK / 100), "rgba(0,230,153,0.75)", "BUY ZONE"]].forEach(function(z){
+    const lvl = z[0], col = z[1], tag = z[2];
     if (lvl < lo || lvl > hi) return;
     const yZ = gy(lvl);
     ctx.save(); ctx.strokeStyle = col; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.1;
@@ -206,26 +222,66 @@ function drawChart(sym, arr, act) {
     ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag, 6, yZ - 2);
   });
 
-      const atr14 = arr5.slice(-15, -1).reduce((s, c) => s + (c.high - c.low), 0) / 14;
+  if (act && act.status === "ACTIVE") {
+    [[act.entry, "#38bdf8", "ENTRY"], [act.sl, "#ff4d6d", "SL"], [act.tp1 || act.tp, "#00e699", "70% TP"]].forEach(function(z){
+      const lvl = z[0], col = z[1], tag = z[2];
+      if (!lvl || lvl < lo || lvl > hi) return;
+      const yL = gy(lvl);
+      ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, yL); ctx.lineTo(w - 50, yL); ctx.stroke();
+      ctx.fillStyle = col; ctx.fillRect(w - 92, yL - 9, 42, 9);
+      ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag, w - 89, yL - 2);
+    });
+  }
+}
+
+function render() {
+  const riskUsd = cap * 0.05;
+  document.getElementById("cap-txt").textContent = "💰 Bal: $" + cap.toFixed(2) + " (5% Risk: $" + riskUsd.toFixed(2) + ")";
+  SYMS.forEach(function(s){ if (prices[s]) document.getElementById("tp-" + s).textContent = "$" + prices[s].toFixed(DEC[s]); });
+
+  const sym = curSym, p = prices[sym], dec = DEC[sym];
+  const arr5 = candles[sym + "_5m"] || [], arrV = candles[sym + "_" + curTf] || arr5;
+  const act = pcState && pcState.locked && pcState.locked[sym];
+  drawChart(sym, arrV, act);
+
+  if (!p || arr5.length < 26) return;
+  const sma25 = arr5.slice(-26, -1).reduce(function(s, c){ return s + c.close; }, 0) / 25;
+  const kairi = ((p - sma25) / sma25) * 100;
+  const minK = MINK[sym];
+  const rsi = calcWilderRsi(arr5.slice(0, -1), 14);
+  const atr14 = arr5.slice(-15, -1).reduce(function(s, c){ return s + (c.high - c.low); }, 0) / 14;
   const slPts = Math.max(atr14 * 1.35, sym === "BTCUSD" ? 80 : (sym === "ETHUSD" ? 5 : (sym === "SOLUSD" ? 0.45 : 3.5)));
   const maxLots = Math.max(1, Math.floor((cap * 0.85 * 75) / (p * CVAL[sym])));
   const lots = Math.max(1, Math.min(maxLots, Math.floor(riskUsd / (slPts * CVAL[sym]))));
   const marginUsd = (lots * p * CVAL[sym]) / 75;
   const orderUsdM = marginUsd * 75;
+
+  const sellTrig = sma25 * (1 + minK / 100), buyTrig = sma25 * (1 - minK / 100);
+  const dSell = Math.max(0, sellTrig - p), dBuy = Math.max(0, p - buyTrig);
+  const stretchPct = Math.min(100, Math.round((Math.abs(kairi) / minK) * 100));
+  const isBull = dBuy <= dSell;
+  const zTarget = isBull ? buyTrig : sellTrig, distAway = isBull ? dBuy : dSell;
+
+  document.getElementById("b-title").textContent = "⚡ " + sym + " BNF FEED ($" + p.toFixed(dec) + ")";
+  const bar = document.getElementById("b-bar");
+  bar.style.width = stretchPct + "%";
+  bar.style.background = stretchPct >= 90 ? "#00e699" : (stretchPct >= 60 ? "#facc15" : "#38bdf8");
+
   if (act && act.status === "ACTIVE") {
     if (lastSoundKey[sym] !== act.entry) { lastSoundKey[sym] = act.entry; testSiren(); }
     const pts = act.side === "BUY" ? (p - act.entry) : (act.entry - p);
-    document.getElementById("b-stat").textContent = `🔥 ${act.side} (${pts >= 0 ? "+" : ""}${pts.toFixed(dec)})`;
+    const b70 = act.tp1 || act.tp;
+    document.getElementById("b-stat").textContent = "🔥 " + act.side + " (" + (pts >= 0 ? "+" : "") + "$" + pts.toFixed(dec) + ")";
     document.getElementById("mentor-box").innerHTML =
-      `<b>🔥 ACTIVE ${act.side} @ ${(+act.entry).toFixed(dec)}</b> | <span style="color:#00e699;">${marginUsd.toFixed(2)} (${orderUsdM.toFixed(1)} @75x)</span><br>` +
-      `SL: <b style="color:#ff4d6d;">${(+act.sl).toFixed(dec)}</b> | TP (25-SMA): <b style="color:#00e699;">${(+act.tp).toFixed(dec)}</b><br>` +
-      `<b>BNF Rule:</b> 70% profit 25-SMA (${sma25.toFixed(dec)}) par book hoga & SL entry par lock hoga!`;
+      "<b>🔥 ACTIVE " + act.side + " @ $" + (+act.entry).toFixed(dec) + "</b> | <span style='color:#00e699;'>$" + marginUsd.toFixed(2) + " ($" + orderUsdM.toFixed(1) + " @75x)</span><br>" +
+      "SL: <b style='color:#ff4d6d;'>$" + (+act.sl).toFixed(dec) + "</b> | <b>70% Book (25-SMA):</b> <b style='color:#00e699;'>$" + (+b70).toFixed(dec) + "</b><br>" +
+      "<b>Status:</b> " + (act.partialBooked ? "✅ 70% Booked & SL at Entry! 30% trailing to $" + (+act.tp).toFixed(dec) : "⏳ Hold till $" + (+b70).toFixed(dec) + " for 70% book + BE lock.");
   } else {
-    document.getElementById("b-stat").textContent = `Stretch: ${stretchPct}% | RSI: ${rsi.toFixed(0)}`;
+    document.getElementById("b-stat").textContent = "Stretch: " + stretchPct + "% | RSI: " + rsi.toFixed(0);
     document.getElementById("mentor-box").innerHTML =
-      `<b>1. Rubber-Band Stretch:</b> <b>${stretchPct}%</b> (${kairi >= 0 ? "+" : ""}${kairi.toFixed(2)}% / ±${minK}%) | RSI: <b>${rsi.toFixed(0)}</b><br>` +
-      `<b>2. Kiska Wait Hai:</b> Price ko <b>${distAway.toFixed(dec)}</b> aur ${isBull ? "gir kar" : "badh kar"} <b style="color:${isBull ? "#00e699" : "#ff4d6d"};">${zTarget.toFixed(dec)}</b> touch karne dein.<br>` +
-      `<b>3. Kab & Kitne USD Ka Lena Hai:</b> Zone + <b>${isBull ? "RSI ≤ 30 & Green Close" : "RSI ≥ 70 & Red Close"}</b> par <b style="color:#00e699;">${marginUsd.toFixed(2)} Margin (${orderUsdM.toFixed(1)} Value @75x)</b> ${isBull ? "BUY" : "SELL"} lein → Target 25-SMA <b>${sma25.toFixed(dec)}</b>.`;
+      "<b>1. Rubber-Band Stretch:</b> <b>" + stretchPct + "%</b> (" + (kairi >= 0 ? "+" : "") + kairi.toFixed(2) + "% / ±" + minK + "%) | RSI: <b>" + rsi.toFixed(0) + "</b><br>" +
+      "<b>2. Kiska Wait Hai:</b> Price ko <b>$" + distAway.toFixed(dec) + "</b> aur " + (isBull ? "gir kar" : "badh kar") + " <b style='color:" + (isBull ? "#00e699" : "#ff4d6d") + ";'>$" + zTarget.toFixed(dec) + "</b> touch karne dein.<br>" +
+      "<b>3. Kab & Kitne USD Ka Lena Hai:</b> Zone + <b>" + (isBull ? "RSI ≤ 30 & Green Close" : "RSI ≥ 70 & Red Close") + "</b> par <b style='color:#00e699;'>$" + marginUsd.toFixed(2) + " Margin ($" + orderUsdM.toFixed(1) + " Value @75x)</b> " + (isBull ? "BUY" : "SELL") + " lein → 70% Book at <b>$" + sma25.toFixed(dec) + "</b>.";
   }
 }
 
