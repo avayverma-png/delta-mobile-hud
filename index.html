@@ -254,7 +254,7 @@ function render() {
 
   drawChart(sym, arrV, act, { sl: autoSl, tp: autoTp });
 
-  const maxLots = Math.max(1, Math.floor((cap * 0.85 * LEV) / (p * CVAL[sym])));
+  const maxLots = Math.max(1, Math.floor((cap * 0.30 * LEV) / (p * CVAL[sym])));
   const lots = Math.max(1, Math.min(maxLots, Math.floor(riskUsd / (slDist * CVAL[sym]))));
   const marginUsd = (lots * p * CVAL[sym]) / LEV;
   const orderUsd = marginUsd * LEV;
