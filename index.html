@@ -271,8 +271,8 @@ function render() {
     document.getElementById("b-stat").textContent = "RSI: " + rsi.toFixed(0);
     const distToEma = Math.abs(p - ema9);
     const kabLena = isBull
-      ? "Price ko <b>$" + distToEma.toFixed(dec) + "</b> neeche <b>$" + ema9.toFixed(dec) + "</b> (EMA-9) touch karke <b>Green Close</b> dene dein."
-      : "Price ko <b>$" + distToEma.toFixed(dec) + "</b> upar <b>$" + ema9.toFixed(dec) + "</b> (EMA-9) touch karke <b>Red Close</b> dene dein.";
+      ? "Price ko <b>$" + distToEma.toFixed(dec) + "</b> neeche <b>$" + ema9.toFixed(dec) + "</b> (EMA-9) ke neeche Stop-Hunt Sweep Wick marke <b>Green Close</b> dene dein."
+      : "Price ko <b>$" + distToEma.toFixed(dec) + "</b> upar <b>$" + ema9.toFixed(dec) + "</b> (EMA-9) ke upar Stop-Hunt Sweep Wick marke <b>Red Close</b> dene dein.";
     document.getElementById("mentor-box").innerHTML =
       "<b>Trade Size (@30x):</b> <span style='color:#00e699;'>$" + marginUsd.toFixed(2) + " Margin ($" + orderUsd.toFixed(1) + " Value)</span><br>" +
       "<b>Kab Lena Hai:</b> " + kabLena + "<br>" +
