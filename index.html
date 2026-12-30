@@ -4,48 +4,40 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#060910">
-<title>Pro BNF 4-Pair Mobile HUD</title>
+<title>10-Pair Pro Trend Mobile HUD (@25x)</title>
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { width:100%; height:100dvh; background:#060910; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; overflow:hidden; display:flex; flex-direction:column; }
   .topbar { background:#0d1320; border-bottom:1px solid #1e293b; padding:6px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
-  .bar2 { background:#080e1a; border-bottom:1px solid #1e293b; padding:5px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; font-size:10.5px; gap:5px; }
-  .tabs { display:flex; gap:5px; padding:5px 8px; background:#070b12; border-bottom:1px solid #1e293b; flex-shrink:0; }
-  .tab { flex:1; text-align:center; padding:5px 2px; border-radius:6px; font-weight:bold; font-size:11px; background:#0d1320; border:1px solid #1e293b; color:#94a3b8; }
+  .bar2 { background:#080e1a; border-bottom:1px solid #1e293b; padding:4px 8px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; font-size:10.5px; }
+  .active-strip { background:#081226; border-bottom:1px solid #38bdf8; padding:5px 8px; font-size:10.5px; color:#facc15; font-weight:bold; flex-shrink:0; white-space:nowrap; overflow-x:auto; }
+  .tabs { display:flex; gap:4px; padding:5px 6px; background:#070b12; border-bottom:1px solid #1e293b; flex-shrink:0; overflow-x:auto; }
+  .tab { min-width:64px; text-align:center; padding:4px 5px; border-radius:6px; font-weight:bold; font-size:10px; background:#0d1320; border:1px solid #1e293b; color:#94a3b8; flex-shrink:0; }
   .tab.active { background:#172554; border-color:#38bdf8; color:#fff; }
-  .chart-wrap { flex:1; position:relative; width:100%; min-height:175px; background:#060910; }
+  .chart-wrap { flex:1; position:relative; width:100%; min-height:165px; background:#060910; }
   canvas { width:100%; height:100%; display:block; }
-  .tf-row { position:absolute; top:8px; left:8px; display:flex; gap:5px; z-index:5; }
-  .tf-btn { background:rgba(13,19,32,0.88); border:1px solid #334155; color:#cbd5e1; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:bold; }
+  .tf-row { position:absolute; top:6px; left:6px; display:flex; gap:4px; z-index:5; }
+  .tf-btn { background:rgba(13,19,32,0.88); border:1px solid #334155; color:#cbd5e1; padding:3px 7px; border-radius:5px; font-size:10.5px; font-weight:bold; }
   .tf-btn.active { background:#38bdf8; color:#000; border-color:#38bdf8; }
-  .fs-btn { position:absolute; top:8px; right:8px; background:rgba(13,19,32,0.88); border:1px solid #facc15; color:#facc15; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:bold; z-index:5; }
-  .bottom { background:#0d1320; border-top:1px solid #1e293b; padding:8px 10px; flex-shrink:0; display:flex; flex-direction:column; gap:5px; }
-  .bar-bg { background:#060910; height:6px; border-radius:3px; overflow:hidden; }
-  .bar-fill { height:100%; transition:width 0.3s; }
-  .mentor { background:#070b12; border:1px solid #1e293b; border-radius:6px; padding:7px 9px; font-size:11px; line-height:1.45; color:#cbd5e1; }
+  .fs-btn { position:absolute; top:6px; right:6px; background:rgba(13,19,32,0.88); border:1px solid #facc15; color:#facc15; padding:3px 7px; border-radius:5px; font-size:10.5px; font-weight:bold; z-index:5; }
+  .bottom { background:#0d1320; border-top:1px solid #1e293b; padding:7px 9px; flex-shrink:0; display:flex; flex-direction:column; gap:4px; }
+  .mentor { background:#070b12; border:1px solid #1e293b; border-radius:6px; padding:6px 8px; font-size:11px; line-height:1.42; color:#cbd5e1; }
 </style>
 </head>
 <body onclick="unlockAudio()">
   <div class="topbar">
-    <b style="color:#38bdf8;font-size:11.5px;">🏆 PRO BNF HUD (25x SAFE)</b>
+    <b style="color:#38bdf8;font-size:11.5px;">🏆 10-PAIR PRO HUD (@25x)</b>
     <div style="display:flex;align-items:center;gap:5px;">
       <button id="sync-btn" onclick="syncNow(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10px;">🔄 Sync PC</button>
       <button id="snd-btn" onclick="testSiren(event)" style="background:#f59e0b;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10px;">🔔 Siren</button>
     </div>
   </div>
-
   <div class="bar2">
     <span id="j-txt" style="color:#facc15;font-weight:bold;">TP: 0 | SL: 0 | Win: 0% ($0.00)</span>
     <span id="cap-txt" onclick="editBal(event)" style="color:#00e699;font-weight:bold;cursor:pointer;">💰 Bal: $26.82 (5% Risk)</span>
   </div>
-
-  <div class="tabs">
-    <div id="tab-BTCUSD" class="tab active" onclick="setSym('BTCUSD')">₿ BTC<br><span id="tp-BTCUSD">--</span></div>
-    <div id="tab-ETHUSD" class="tab" onclick="setSym('ETHUSD')">Ξ ETH<br><span id="tp-ETHUSD">--</span></div>
-    <div id="tab-SOLUSD" class="tab" onclick="setSym('SOLUSD')">◎ SOL<br><span id="tp-SOLUSD">--</span></div>
-    <div id="tab-XAUTUSD" class="tab" onclick="setSym('XAUTUSD')">🪙 GOLD<br><span id="tp-XAUTUSD">--</span></div>
-  </div>
-
+  <div id="mob-active-strip" class="active-strip">🔥 ACTIVE TRADES: Scanning 10 pairs...</div>
+  <div id="tabs-row" class="tabs"></div>
   <div class="chart-wrap">
     <div class="tf-row">
       <button id="tf-5m" class="tf-btn active" onclick="setTf('5m')">5m</button>
@@ -55,30 +47,31 @@
     <button class="fs-btn" onclick="goFS()">⛶ Full</button>
     <canvas id="cv"></canvas>
   </div>
-
   <div class="bottom">
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <b id="b-title" style="color:#facc15;font-size:11.5px;">⚡ BTCUSD BNF FEED</b>
-      <span id="b-stat" style="color:#38bdf8;font-size:10.5px;font-weight:bold;">Loading...</span>
+      <b id="b-title" style="color:#facc15;font-size:11.5px;">⚡ BTCUSD</b>
+      <span id="b-stat" style="color:#38bdf8;font-size:10.5px;font-weight:bold;">Scanning...</span>
     </div>
-    <div class="bar-bg"><div id="b-bar" class="bar-fill" style="width:20%;background:#38bdf8;"></div></div>
-    <div id="mentor-box" class="mentor">Connecting to Delta India live feed...</div>
+    <div id="mentor-box" class="mentor">Loading 10 pairs live feed...</div>
   </div>
 
 <script>
 const EP1 = "https://" + "api.india." + "delta.exchange";
 const EP2 = "https://" + "cdn.india." + "deltaex.org";
 const ENDPOINTS = [EP1, EP2];
-const SYMS = ["BTCUSD", "ETHUSD", "SOLUSD", "XAUTUSD"];
-const CVAL = { BTCUSD: 0.001, ETHUSD: 0.01, SOLUSD: 1.0, XAUTUSD: 0.01 };
-const MINK = { BTCUSD: 0.55, ETHUSD: 0.65, SOLUSD: 0.85, XAUTUSD: 0.22 };
-const DEC  = { BTCUSD: 1, ETHUSD: 2, SOLUSD: 2, XAUTUSD: 2 };
+const SYMS = ["BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "DOGEUSD", "BNBUSD", "ADAUSD", "AVAXUSD", "LINKUSD", "XAUTUSD"];
+const CVAL = { BTCUSD: 0.001, ETHUSD: 0.01, SOLUSD: 1.0, XRPUSD: 10, DOGEUSD: 100, BNBUSD: 0.01, ADAUSD: 10, AVAXUSD: 0.1, LINKUSD: 1.0, XAUTUSD: 0.01 };
+const DEC  = { BTCUSD: 1, ETHUSD: 2, SOLUSD: 2, XRPUSD: 4, DOGEUSD: 5, BNBUSD: 2, ADAUSD: 4, AVAXUSD: 2, LINKUSD: 3, XAUTUSD: 2 };
 const LEV  = 25;
 
 let curSym = "BTCUSD", curTf = "5m";
 let cap = parseFloat(localStorage.getItem("mCapUsd") || "26.82");
 let prices = {}, candles = {}, pcState = { locked: {}, journal: { wins: 0, losses: 0, netUsd: 0 } };
 let audioCtx = null, lastSoundKey = {};
+
+document.getElementById("tabs-row").innerHTML = SYMS.map(s =>
+  `<div id="tab-${s}" class="tab ${s===curSym?'active':''}" onclick="setSym('${s}')">${s.replace('USD','')}<br><span id="tp-${s}">--</span></div>`
+).join("");
 
 function unlockAudio() {
   if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
@@ -135,7 +128,7 @@ function calcWilderRsi(arr, period) {
 }
 
 async function fetchCandles(sym, tf) {
-  const step = { "5m": 300, "15m": 900, "1h": 3600 }[tf], end = Math.floor(Date.now() / 1000), start = end - step * 75;
+  const step = { "5m": 300, "15m": 900, "1h": 3600 }[tf], end = Math.floor(Date.now() / 1000), start = end - step * 65;
   for (let idx = 0; idx < ENDPOINTS.length; idx++) {
     try {
       const r = await fetch(ENDPOINTS[idx] + "/v2/history/candles?resolution=" + tf + "&symbol=" + sym + "&start=" + start + "&end=" + end);
@@ -173,24 +166,17 @@ async function pollPrices() {
   }
 }
 
-function drawChart(sym, arr, act) {
+function drawChart(sym, arr, act, autoLevels) {
   const cv = document.getElementById("cv"), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h || !arr || arr.length < 15) return;
   cv.width = w * dpr; cv.height = h * dpr;
   const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
 
-  const vis = arr.slice(-45), dec = DEC[sym];
+  const vis = arr.slice(-42), dec = DEC[sym];
   let hi = -Infinity, lo = Infinity;
   vis.forEach(function(c){ if (c.high > hi) hi = c.high; if (c.low < lo) lo = c.low; });
-  const pad = (hi - lo) * 0.14 || 1; hi += pad; lo -= pad;
-  const gy = function(v){ return h - 14 - ((v - lo) / (hi - lo)) * (h - 28); }, sw = (w - 52) / vis.length;
-
-  ctx.strokeStyle = "#131c2e"; ctx.lineWidth = 1;
-  for (let i = 0; i <= 3; i++) {
-    const y = 14 + (i * (h - 28)) / 3, val = hi - (i * (hi - lo)) / 3;
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 50, y); ctx.stroke();
-    ctx.fillStyle = "#64748b"; ctx.font = "9px monospace"; ctx.fillText(val.toFixed(dec), w - 48, y + 3);
-  }
+  const pad = (hi - lo) * 0.16 || 1e-5; hi += pad; lo -= pad;
+  const gy = function(v){ return h - 12 - ((v - lo) / (hi - lo)) * (h - 24); }, sw = (w - 50) / vis.length;
 
   vis.forEach(function(c, i){
     const x = Math.round(3 + i * sw + sw / 2), up = c.close >= c.open;
@@ -200,100 +186,97 @@ function drawChart(sym, arr, act) {
     ctx.fillRect(x - bw / 2, top, bw, bh);
   });
 
-  ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.0; ctx.beginPath();
-  let lastSma = 0;
-  for (let i = 0; i < vis.length; i++) {
-    const gIdx = arr.length - vis.length + i;
-    const slc = arr.slice(Math.max(0, gIdx - 24), gIdx + 1);
-    const s25 = slc.reduce(function(s, c){ return s + c.close; }, 0) / slc.length;
-    lastSma = s25;
-    const x = 3 + i * sw + sw / 2, y = gy(s25);
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-
-  const minK = MINK[sym];
-  [[lastSma * (1 + minK / 100), "rgba(255,77,109,0.75)", "SELL ZONE"], [lastSma * (1 - minK / 100), "rgba(0,230,153,0.75)", "BUY ZONE"]].forEach(function(z){
-    const lvl = z[0], col = z[1], tag = z[2];
-    if (lvl < lo || lvl > hi) return;
-    const yZ = gy(lvl);
-    ctx.save(); ctx.strokeStyle = col; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.moveTo(0, yZ); ctx.lineTo(w - 50, yZ); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = col; ctx.fillRect(4, yZ - 9, 52, 9);
-    ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag, 6, yZ - 2);
+  [[9, "#38bdf8"], [21, "#facc15"]].forEach(function(pair){
+    const per = pair[0], col = pair[1];
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (let i = 0; i < vis.length; i++) {
+      const gIdx = arr.length - vis.length + i;
+      const slc = arr.slice(Math.max(0, gIdx - per + 1), gIdx + 1);
+      const val = slc.reduce(function(s, c){ return s + c.close; }, 0) / slc.length;
+      const x = 3 + i * sw + sw / 2, y = gy(val);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
   });
 
-  if (act && act.status === "ACTIVE") {
-    [[act.entry, "#38bdf8", "ENTRY"], [act.sl, "#ff4d6d", "SL"], [act.tp1 || act.tp, "#00e699", "70% TP"]].forEach(function(z){
-      const lvl = z[0], col = z[1], tag = z[2];
-      if (!lvl || lvl < lo || lvl > hi) return;
-      const yL = gy(lvl);
-      ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, yL); ctx.lineTo(w - 50, yL); ctx.stroke();
-      ctx.fillStyle = col; ctx.fillRect(w - 92, yL - 9, 42, 9);
-      ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag, w - 89, yL - 2);
-    });
-  }
+  const lvls = (act && act.status === "ACTIVE")
+    ? [[act.entry, "#38bdf8", "ENTRY"], [act.sl, "#ff4d6d", "SL"], [act.tp, "#00e699", "2.5R TP"]]
+    : (autoLevels ? [[autoLevels.sl, "rgba(255,77,109,0.75)", "READY SL"], [autoLevels.tp, "rgba(0,230,153,0.75)", "READY TP"]] : []);
+
+  lvls.forEach(function(z){
+    const lvl = z[0], col = z[1], tag = z[2];
+    if (!lvl || lvl < lo || lvl > hi) return;
+    const yL = gy(lvl);
+    ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(0, yL); ctx.lineTo(w - 48, yL); ctx.stroke();
+    ctx.fillStyle = col; ctx.fillRect(w - 94, yL - 9, 44, 9);
+    ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag, w - 91, yL - 2);
+  });
 }
 
 function render() {
   const riskUsd = cap * 0.05;
   document.getElementById("cap-txt").textContent = "💰 Bal: $" + cap.toFixed(2) + " (5% Risk: $" + riskUsd.toFixed(2) + ")";
-  SYMS.forEach(function(s){ if (prices[s]) document.getElementById("tp-" + s).textContent = "$" + prices[s].toFixed(DEC[s]); });
+  const actList = [];
+  SYMS.forEach(function(s){
+    if (prices[s]) document.getElementById("tp-" + s).textContent = "$" + prices[s].toFixed(DEC[s]);
+    const a = pcState && pcState.locked && pcState.locked[s];
+    if (a && a.status === "ACTIVE") actList.push(s + " " + a.side + " @$" + (+a.entry).toFixed(DEC[s]));
+  });
+  document.getElementById("mob-active-strip").textContent = actList.length > 0 ? ("🔥 ACTIVE (" + actList.length + "/3): " + actList.join(" | ")) : "🔥 ACTIVE TRADES: Scanning 10 pairs for EMA-9 pullback...";
 
   const sym = curSym, p = prices[sym], dec = DEC[sym];
   const arr5 = candles[sym + "_5m"] || [], arr15 = candles[sym + "_15m"] || [], arr1h = candles[sym + "_1h"] || [];
   const arrV = candles[sym + "_" + curTf] || arr5;
   const act = pcState && pcState.locked && pcState.locked[sym];
-  drawChart(sym, arrV, act);
 
-  if (!p || arr5.length < 26) return;
-  const sma25 = arr5.slice(-26, -1).reduce(function(s, c){ return s + c.close; }, 0) / 25;
-  const kairi = ((p - sma25) / sma25) * 100;
-  const minK = MINK[sym];
-  const rsi = calcWilderRsi(arr5.slice(0, -1), 14);
-  const atr14 = arr5.slice(-15, -1).reduce(function(s, c){ return s + (c.high - c.low); }, 0) / 14;
-  const slPts = Math.max(atr14 * 1.65, sym === "BTCUSD" ? 95 : (sym === "ETHUSD" ? 6 : (sym === "SOLUSD" ? 0.52 : 4.2)));
-  const maxLots = Math.max(1, Math.floor((cap * 0.85 * LEV) / (p * CVAL[sym])));
-  const lots = Math.max(1, Math.min(maxLots, Math.floor(riskUsd / (slPts * CVAL[sym]))));
-  const marginUsd = (lots * p * CVAL[sym]) / LEV;
-  const orderUsdM = marginUsd * LEV;
+  if (!p || arr5.length < 22) return;
+  const closed = arr5.slice(0, -1);
+  const ema9 = closed.slice(-9).reduce(function(s, c){ return s + c.close; }, 0) / 9;
+  const ema21 = closed.slice(-21).reduce(function(s, c){ return s + c.close; }, 0) / 21;
+  const rsi = calcWilderRsi(closed, 14);
+  const atr14 = closed.slice(-14).reduce(function(s, c){ return s + (c.high - c.low); }, 0) / 14;
+  const swingLow = Math.min.apply(null, closed.slice(-5).map(function(c){ return c.low; }));
+  const swingHigh = Math.max.apply(null, closed.slice(-5).map(function(c){ return c.high; }));
 
-  // Macro Trend Direction Check (15m + 1H)
-  let trendTag = "NEUTRAL";
+  let isBull = ema9 >= ema21, trendLbl = "NEUTRAL";
   if (arr15.length >= 26 && arr1h.length >= 26) {
     const b15 = (arr15.slice(-10, -1).reduce(function(s,c){return s+c.close;},0)/9) > (arr15.slice(-26, -1).reduce(function(s,c){return s+c.close;},0)/25);
     const b1h = (arr1h.slice(-10, -1).reduce(function(s,c){return s+c.close;},0)/9) > (arr1h.slice(-26, -1).reduce(function(s,c){return s+c.close;},0)/25);
-    if (b15 && b1h) trendTag = "🟢 UPTREND (BUY Dips Only)";
-    else if (!b15 && !b1h) trendTag = "🔴 DOWNTREND (SELL Spikes Only)";
-    else trendTag = "⚠️ MIXED TREND (Wait)";
+    if (b15 && b1h) { isBull = true; trendLbl = "🟢 UPTREND"; }
+    else if (!b15 && !b1h) { isBull = false; trendLbl = "🔴 DOWNTREND"; }
+    else { trendLbl = "⚠️ MIXED"; }
   }
 
-  const sellTrig = sma25 * (1 + minK / 100), buyTrig = sma25 * (1 - minK / 100);
-  const dSell = Math.max(0, sellTrig - p), dBuy = Math.max(0, p - buyTrig);
-  const stretchPct = Math.min(100, Math.round((Math.abs(kairi) / minK) * 100));
-  const isBull = dBuy <= dSell;
-  const zTarget = isBull ? buyTrig : sellTrig, distAway = isBull ? dBuy : dSell;
+  const rawSl = isBull ? (swingLow - atr14 * 1.1) : (swingHigh + atr14 * 1.1);
+  const slDist = Math.max(atr14 * 1.15, Math.abs(p - rawSl));
+  const autoSl = isBull ? (p - slDist) : (p + slDist);
+  const autoTp = isBull ? (p + slDist * 2.5) : (p - slDist * 2.5);
 
-  document.getElementById("b-title").textContent = "⚡ " + sym + " ($" + p.toFixed(dec) + ") • " + trendTag;
-  const bar = document.getElementById("b-bar");
-  bar.style.width = stretchPct + "%";
-  bar.style.background = stretchPct >= 90 ? "#00e699" : (stretchPct >= 60 ? "#facc15" : "#38bdf8");
+  drawChart(sym, arrV, act, { sl: autoSl, tp: autoTp });
 
+  const maxLots = Math.max(1, Math.floor((cap * 0.85 * LEV) / (p * CVAL[sym])));
+  const lots = Math.max(1, Math.min(maxLots, Math.floor(riskUsd / (slDist * CVAL[sym]))));
+  const marginUsd = (lots * p * CVAL[sym]) / LEV;
+  const orderUsd = marginUsd * LEV;
+
+  document.getElementById("b-title").textContent = "⚡ " + sym + " ($" + p.toFixed(dec) + ") • " + trendLbl;
   if (act && act.status === "ACTIVE") {
     if (lastSoundKey[sym] !== act.entry) { lastSoundKey[sym] = act.entry; testSiren(); }
     const pts = act.side === "BUY" ? (p - act.entry) : (act.entry - p);
-    const b70 = act.tp1 || act.tp;
     document.getElementById("b-stat").textContent = "🔥 " + act.side + " (" + (pts >= 0 ? "+" : "") + "$" + pts.toFixed(dec) + ")";
     document.getElementById("mentor-box").innerHTML =
-      "<b>🔥 ACTIVE " + act.side + " @ $" + (+act.entry).toFixed(dec) + "</b> | <span style='color:#00e699;'>$" + marginUsd.toFixed(2) + " ($" + orderUsdM.toFixed(1) + " @25x)</span><br>" +
-      "SL: <b style='color:#ff4d6d;'>$" + (+act.sl).toFixed(dec) + "</b> | <b>70% Book (25-SMA):</b> <b style='color:#00e699;'>$" + (+b70).toFixed(dec) + "</b><br>" +
-      "<b>Status:</b> " + (act.partialBooked ? "✅ 70% Booked & SL at Entry! 30% trailing to $" + (+act.tp).toFixed(dec) : "⏳ Hold till $" + (+b70).toFixed(dec) + " for 70% book + BE lock.");
+      "<b>🔥 LIVE " + act.side + " @ $" + (+act.entry).toFixed(dec) + "</b> | <span style='color:#00e699;'>$" + marginUsd.toFixed(2) + " ($" + orderUsd.toFixed(1) + " @25x)</span><br>" +
+      "SL: <b style='color:#ff4d6d;'>$" + (+act.sl).toFixed(dec) + "</b> | <b>2.5R TP:</b> <b style='color:#00e699;'>$" + (+act.tp).toFixed(dec) + "</b>";
   } else {
-    document.getElementById("b-stat").textContent = "Stretch: " + stretchPct + "% | RSI: " + rsi.toFixed(0);
+    document.getElementById("b-stat").textContent = "RSI: " + rsi.toFixed(0);
+    const distToEma = Math.abs(p - ema9);
+    const kabLena = isBull
+      ? "Price ko <b>$" + distToEma.toFixed(dec) + "</b> neeche <b>$" + ema9.toFixed(dec) + "</b> (EMA-9) touch karke <b>Green Close</b> dene dein."
+      : "Price ko <b>$" + distToEma.toFixed(dec) + "</b> upar <b>$" + ema9.toFixed(dec) + "</b> (EMA-9) touch karke <b>Red Close</b> dene dein.";
     document.getElementById("mentor-box").innerHTML =
-      "<b>1. Stretch:</b> <b>" + stretchPct + "%</b> (" + (kairi >= 0 ? "+" : "") + kairi.toFixed(2) + "% / ±" + minK + "%) | RSI: <b>" + rsi.toFixed(0) + "</b><br>" +
-      "<b>2. Wait:</b> Price ko <b>$" + distAway.toFixed(dec) + "</b> aur " + (isBull ? "gir kar" : "badh kar") + " <b style='color:" + (isBull ? "#00e699" : "#ff4d6d") + ";'>$" + zTarget.toFixed(dec) + "</b> touch karne dein.<br>" +
-      "<b>3. Trade (@25x Safe):</b> Macro Trend match + <b>" + (isBull ? "RSI ≤ 30 & Green Close" : "RSI ≥ 70 & Red Close") + "</b> par <b style='color:#00e699;'>$" + marginUsd.toFixed(2) + " Margin ($" + orderUsdM.toFixed(1) + " Value)</b> → 70% Book at <b>$" + sma25.toFixed(dec) + "</b>.";
+      "<b>Trade Size (@25x):</b> <span style='color:#00e699;'>$" + marginUsd.toFixed(2) + " Margin ($" + orderUsd.toFixed(1) + " Value)</span><br>" +
+      "<b>Kab Lena Hai:</b> " + kabLena + "<br>" +
+      "<b>Auto SL:</b> <span style='color:#ff4d6d;'>$" + autoSl.toFixed(dec) + "</span> | <b>2.5R TP:</b> <span style='color:#00e699;'>$" + autoTp.toFixed(dec) + "</span>";
   }
 }
 
