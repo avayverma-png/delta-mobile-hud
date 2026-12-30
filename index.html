@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#060910">
-<title>10-Pair Pro Trend Mobile HUD (@25x)</title>
+<title>10-Pair Pro Trend Mobile HUD (@30x)</title>
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { width:100%; height:100dvh; background:#060910; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; overflow:hidden; display:flex; flex-direction:column; }
@@ -26,7 +26,7 @@
 </head>
 <body onclick="unlockAudio()">
   <div class="topbar">
-    <b style="color:#38bdf8;font-size:11.5px;">🏆 10-PAIR PRO HUD (@25x)</b>
+    <b style="color:#38bdf8;font-size:11.5px;">🏆 10-PAIR PRO HUD (@30x)</b>
     <div style="display:flex;align-items:center;gap:5px;">
       <button id="sync-btn" onclick="syncNow(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10px;">🔄 Sync PC</button>
       <button id="snd-btn" onclick="testSiren(event)" style="background:#f59e0b;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10px;">🔔 Siren</button>
@@ -62,7 +62,7 @@ const ENDPOINTS = [EP1, EP2];
 const SYMS = ["BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "DOGEUSD", "BNBUSD", "ADAUSD", "AVAXUSD", "LINKUSD", "XAUTUSD"];
 const CVAL = { BTCUSD: 0.001, ETHUSD: 0.01, SOLUSD: 1.0, XRPUSD: 10, DOGEUSD: 100, BNBUSD: 0.01, ADAUSD: 10, AVAXUSD: 0.1, LINKUSD: 1.0, XAUTUSD: 0.01 };
 const DEC  = { BTCUSD: 1, ETHUSD: 2, SOLUSD: 2, XRPUSD: 4, DOGEUSD: 5, BNBUSD: 2, ADAUSD: 4, AVAXUSD: 2, LINKUSD: 3, XAUTUSD: 2 };
-const LEV  = 25;
+const LEV  = 30;
 
 let curSym = "BTCUSD", curTf = "5m";
 let cap = parseFloat(localStorage.getItem("mCapUsd") || "26.82");
@@ -265,7 +265,7 @@ function render() {
     const pts = act.side === "BUY" ? (p - act.entry) : (act.entry - p);
     document.getElementById("b-stat").textContent = "🔥 " + act.side + " (" + (pts >= 0 ? "+" : "") + "$" + pts.toFixed(dec) + ")";
     document.getElementById("mentor-box").innerHTML =
-      "<b>🔥 LIVE " + act.side + " @ $" + (+act.entry).toFixed(dec) + "</b> | <span style='color:#00e699;'>$" + marginUsd.toFixed(2) + " ($" + orderUsd.toFixed(1) + " @25x)</span><br>" +
+      "<b>🔥 LIVE " + act.side + " @ $" + (+act.entry).toFixed(dec) + "</b> | <span style='color:#00e699;'>$" + marginUsd.toFixed(2) + " ($" + orderUsd.toFixed(1) + " @30x)</span><br>" +
       "SL: <b style='color:#ff4d6d;'>$" + (+act.sl).toFixed(dec) + "</b> | <b>2.5R TP:</b> <b style='color:#00e699;'>$" + (+act.tp).toFixed(dec) + "</b>";
   } else {
     document.getElementById("b-stat").textContent = "RSI: " + rsi.toFixed(0);
@@ -274,7 +274,7 @@ function render() {
       ? "Price ko <b>$" + distToEma.toFixed(dec) + "</b> neeche <b>$" + ema9.toFixed(dec) + "</b> (EMA-9) touch karke <b>Green Close</b> dene dein."
       : "Price ko <b>$" + distToEma.toFixed(dec) + "</b> upar <b>$" + ema9.toFixed(dec) + "</b> (EMA-9) touch karke <b>Red Close</b> dene dein.";
     document.getElementById("mentor-box").innerHTML =
-      "<b>Trade Size (@25x):</b> <span style='color:#00e699;'>$" + marginUsd.toFixed(2) + " Margin ($" + orderUsd.toFixed(1) + " Value)</span><br>" +
+      "<b>Trade Size (@30x):</b> <span style='color:#00e699;'>$" + marginUsd.toFixed(2) + " Margin ($" + orderUsd.toFixed(1) + " Value)</span><br>" +
       "<b>Kab Lena Hai:</b> " + kabLena + "<br>" +
       "<b>Auto SL:</b> <span style='color:#ff4d6d;'>$" + autoSl.toFixed(dec) + "</span> | <b>2.5R TP:</b> <span style='color:#00e699;'>$" + autoTp.toFixed(dec) + "</span>";
   }
