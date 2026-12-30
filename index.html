@@ -176,7 +176,7 @@ function drawChart(sym, arr, act, autoLevels) {
   let hi = -Infinity, lo = Infinity;
   vis.forEach(function(c){ if (c.high > hi) hi = c.high; if (c.low < lo) lo = c.low; });
   const pad = (hi - lo) * 0.16 || 1e-5; hi += pad; lo -= pad;
-  const gy = function(v){ return h - 12 - ((v - lo) / (hi - lo)) * (h - 24); }, sw = (w - 50) / vis.length;
+  const gy = function(v){ return h - 12 - ((v - lo) / (hi - lo)) * (h - 24); }, sw = (w - 62) / vis.length; ctx.strokeStyle="#131c2e"; ctx.lineWidth=1; for(var g=0;g<=4;g++){var yg=12+(g*(h-24))/4,vg=hi-(g*(hi-lo))/4;ctx.beginPath();ctx.moveTo(0,yg);ctx.lineTo(w-60,yg);ctx.stroke();ctx.fillStyle="#94a3b8";ctx.font="bold 9px monospace";ctx.fillText(vg.toFixed(dec),w-58,yg+3);}
 
   vis.forEach(function(c, i){
     const x = Math.round(3 + i * sw + sw / 2), up = c.close >= c.open;
@@ -208,8 +208,8 @@ function drawChart(sym, arr, act, autoLevels) {
     if (!lvl || lvl < lo || lvl > hi) return;
     const yL = gy(lvl);
     ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(0, yL); ctx.lineTo(w - 48, yL); ctx.stroke();
-    ctx.fillStyle = col; ctx.fillRect(w - 94, yL - 9, 44, 9);
-    ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag, w - 91, yL - 2);
+    ctx.fillStyle = col; ctx.fillRect(4, yL - 10, 78, 10);
+    ctx.fillStyle = "#000"; ctx.font = "bold 7px sans-serif"; ctx.fillText(tag + " " + lvl.toFixed(dec), 6, yL - 2);
   });
 }
 
