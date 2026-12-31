@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="theme-color" content="#060910">
-<title>10-Pair S/R & Liquidity Paper Mobile HUD</title>
+<title>10-Pair Chart Pattern Mobile HUD</title>
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { width:100%; height:100dvh; background:#060910; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; overflow:hidden; display:flex; flex-direction:column; }
@@ -26,7 +27,7 @@
 </head>
 <body onclick="unlockAudio()">
   <div class="topbar">
-    <b style="color:#00e699;font-size:11.5px;">🛡️ 10-PAIR S/R & LIQUIDITY HUD</b>
+    <b style="color:#00e699;font-size:11.5px;">📐 10-PAIR PATTERN HUD (LIVE SYNC)</b>
     <div style="display:flex;align-items:center;gap:5px;">
       <button id="sync-btn" onclick="syncNow(event)" style="background:#38bdf8;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10px;">🔄 Sync PC</button>
       <button id="snd-btn" onclick="testSiren(event)" style="background:#f59e0b;color:#000;border:none;border-radius:5px;padding:3px 7px;font-weight:bold;font-size:10px;">🔔 Siren</button>
@@ -34,14 +35,14 @@
   </div>
   <div class="bar2">
     <span id="j-txt" style="color:#00e699;font-weight:bold;">PAPER TP: 0 | SL: 0 | Win: 0%</span>
-    <span style="color:#facc15;font-weight:bold;">⚠️ PAPER MODE ONLY</span>
+    <span style="color:#facc15;font-weight:bold;">🛡️ PAPER BACKTEST MODE</span>
   </div>
-  <div id="mob-active-strip" class="active-strip">📝 PAPER SETUPS: Scanning 10 pairs for S/R Liquidity Sweeps...</div>
+  <div id="mob-active-strip" class="active-strip">📐 PAPER SETUPS: Syncing with Chrome Extension...</div>
   <div id="tabs-row" class="tabs"></div>
   <div class="chart-wrap">
     <div class="tf-row">
-      <button id="tf-5m" class="tf-btn active" onclick="setTf('5m')">5m</button>
-      <button id="tf-15m" class="tf-btn" onclick="setTf('15m')">15m</button>
+      <button id="tf-5m" class="tf-btn" onclick="setTf('5m')">5m</button>
+      <button id="tf-15m" class="tf-btn active" onclick="setTf('15m')">15m</button>
       <button id="tf-1h" class="tf-btn" onclick="setTf('1h')">1H</button>
     </div>
     <button class="fs-btn" onclick="goFS()">⛶ Full</button>
@@ -50,9 +51,9 @@
   <div class="bottom">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <b id="b-title" style="color:#facc15;font-size:11.5px;">⚡ BTCUSD</b>
-      <span id="b-stat" style="color:#38bdf8;font-size:10.5px;font-weight:bold;">Scanning S/R...</span>
+      <span id="b-stat" style="color:#38bdf8;font-size:10.5px;font-weight:bold;">Scanning Patterns...</span>
     </div>
-    <div id="mentor-box" class="mentor">Loading Support & Resistance zones...</div>
+    <div id="mentor-box" class="mentor">Loading W / M / Flag Pattern Detector...</div>
   </div>
 
 <script>
@@ -61,7 +62,7 @@ const SYMS = ["BTCUSD","ETHUSD","SOLUSD","XRPUSD","DOGEUSD","BNBUSD","ADAUSD","A
 const DEC  = {BTCUSD:1,ETHUSD:2,SOLUSD:2,XRPUSD:4,DOGEUSD:5,BNBUSD:2,ADAUSD:4,AVAXUSD:2,LINKUSD:3,XAUTUSD:2};
 const D    = String.fromCharCode(36);
 
-let curSym = "BTCUSD", curTf = "5m";
+let curSym = "BTCUSD", curTf = "15m";
 let prices = {}, candles = {}, pcState = { locked: {}, journal: { wins: 0, losses: 0, netUsd: 0 } };
 let audioCtx = null, lastSoundKey = {};
 
@@ -100,7 +101,7 @@ async function syncNow(e) {
       pcState = await r.json();
       const j = pcState.journal || { wins: 0, losses: 0, netUsd: 0 };
       const tot = j.wins + j.losses, wr = tot > 0 ? Math.round((j.wins / tot) * 100) : 0;
-      document.getElementById("j-txt").textContent = "PAPER TP: " + j.wins + " | SL: " + j.losses + " | Win: " + wr + "%";
+      document.getElementById("j-txt").textContent = "PAPER TP: " + j.wins + " | SL: " + j.losses + " | Win: " + wr + "% (" + D + (+j.netUsd).toFixed(2) + ")";
       render();
     }
   } catch (err) {}
@@ -113,7 +114,7 @@ async function fetchCandles(sym, tf) {
     try {
       const r = await fetch(ENDPOINTS[idx] + "/v2/history/candles?resolution=" + tf + "&symbol=" + sym + "&start=" + start + "&end=" + end);
       const j = await r.json();
-      if (j && j.result && j.result.length >= 30) {
+      if (j && j.result && j.result.length >= 28) {
         candles[sym + "_" + tf] = j.result.map(function(c){ return { time: +c.time, open: +c.open, high: +c.high, low: +c.low, close: +c.close }; }).sort(function(a,b){ return a.time - b.time; });
         return;
       }
@@ -146,17 +147,34 @@ async function pollPrices() {
   }
 }
 
-function drawChart(sym, arr, act, sr) {
+function scanPattern(arr) {
+  if (!arr || arr.length < 28) return { name: "SCANNING", neck: null, base: null, bias: "WAIT" };
+  const win = arr.slice(-26, -1);
+  const atr = win.slice(-14).reduce(function(s, c){ return s + (c.high - c.low); }, 0) / 14;
+  const h1 = win.slice(0, 12), h2 = win.slice(12, 24);
+  const b1 = Math.min.apply(null, h1.map(function(c){ return c.low; })), b2 = Math.min.apply(null, h2.map(function(c){ return c.low; }));
+  const t1 = Math.max.apply(null, h1.map(function(c){ return c.high; })), t2 = Math.max.apply(null, h2.map(function(c){ return c.high; }));
+  const neckHigh = Math.max.apply(null, win.slice(6, 18).map(function(c){ return c.high; }));
+  const neckLow = Math.min.apply(null, win.slice(6, 18).map(function(c){ return c.low; }));
+
+  if (Math.abs(b1 - b2) <= atr * 1.1 && (neckHigh - Math.min(b1, b2)) >= atr * 1.8) return { name: "W-PATTERN (Double Bottom)", neck: neckHigh, base: Math.min(b1, b2), bias: "BUY" };
+  if (Math.abs(t1 - t2) <= atr * 1.1 && (Math.max(t1, t2) - neckLow) >= atr * 1.8) return { name: "M-PATTERN (Double Top)", neck: neckLow, base: Math.max(t1, t2), bias: "SELL" };
+  const flag = win.slice(-8);
+  return { name: "FLAG / RANGE", neck: Math.max.apply(null, flag.map(function(c){ return c.high; })), base: Math.min.apply(null, flag.map(function(c){ return c.low; })), bias: "BREAKOUT" };
+}
+
+function drawChart(sym, arr, act, pat) {
   const cv = document.getElementById("cv"), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h || !arr || arr.length < 20) return;
   cv.width = w * dpr; cv.height = h * dpr;
   const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
 
-  const vis = arr.slice(-36), dec = DEC[sym];
-  let hi = sr.res, lo = sr.sup;
+  const vis = arr.slice(-30), dec = DEC[sym];
+  let hi = -Infinity, lo = Infinity;
   vis.forEach(function(c){ if (c.high > hi) hi = c.high; if (c.low < lo) lo = c.low; });
+  if (pat.neck) { hi = Math.max(hi, pat.neck, pat.base || pat.neck); lo = Math.min(lo, pat.neck, pat.base || pat.neck); }
   if (act && act.status === "ACTIVE") { hi = Math.max(hi, act.tp, act.entry); lo = Math.min(lo, act.sl, act.entry); }
-  const pad = (hi - lo) * 0.15 || 1e-5; hi += pad; lo -= pad;
+  const pad = (hi - lo) * 0.16 || 1e-5; hi += pad; lo -= pad;
   const gy = function(v){ return h - 12 - ((v - lo) / (hi - lo)) * (h - 24); }, sw = (w - 62) / vis.length;
 
   ctx.strokeStyle = "#131c2e"; ctx.lineWidth = 1;
@@ -166,9 +184,14 @@ function drawChart(sym, arr, act, sr) {
     ctx.fillStyle = "#94a3b8"; ctx.font = "bold 9px monospace"; ctx.fillText(vg.toFixed(dec), w - 58, yg + 3);
   }
 
-  var yRes = gy(sr.res), ySup = gy(sr.sup);
-  ctx.fillStyle = "rgba(255,77,109,0.14)"; ctx.fillRect(0, Math.max(4, yRes - 8), w - 60, 12);
-  ctx.fillStyle = "rgba(0,230,153,0.14)"; ctx.fillRect(0, ySup - 4, w - 60, 12);
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.55)"; ctx.lineWidth = 1.6; ctx.beginPath();
+  for (var i = 0; i < vis.length; i += 4) {
+    var seg = vis.slice(i, i + 4);
+    var mid = seg.reduce(function(s, c){ return s + (c.high + c.low) / 2; }, 0) / seg.length;
+    var x = 3 + (i + 1.5) * sw, y = gy(mid);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
 
   vis.forEach(function(c, i){
     const x = Math.round(3 + i * sw + sw / 2), up = c.close >= c.open;
@@ -179,8 +202,8 @@ function drawChart(sym, arr, act, sr) {
   });
 
   const lvls = (act && act.status === "ACTIVE")
-    ? [[act.entry, "#38bdf8", "ENTRY"], [act.sl, "#ff4d6d", "SL"], [act.tp, "#00e699", "TP"]]
-    : [[sr.res, "#ff4d6d", "RES LIQ"], [sr.sup, "#00e699", "SUP LIQ"]];
+    ? [[act.entry, "#38bdf8", "ENTRY"], [act.sl, "#ff4d6d", "SL"], [act.tp, "#00e699", "2R TP"]]
+    : (pat.neck ? [[pat.neck, "#facc15", "NECKLINE"], [pat.base, "#a78bfa", "BASE"]] : []);
 
   lvls.forEach(function(z){
     const lvl = z[0], col = z[1], tag = z[2];
@@ -198,50 +221,33 @@ function render() {
   SYMS.forEach(function(s){
     if (prices[s]) document.getElementById("tp-" + s).textContent = D + prices[s].toFixed(DEC[s]);
     const a = pcState && pcState.locked && pcState.locked[s];
-    if (a && a.status === "ACTIVE") {
-      const cp = prices[s];
-      const arrC = candles[s + "_5m"] || [];
-      const lc = arrC[arrC.length - 1] || { high: cp, low: cp };
-      const pc = arrC[arrC.length - 2] || lc;
-      const isB = a.side === "BUY";
-      const hiP = Math.max(cp || 0, lc.high || 0, pc.high || 0);
-      const loP = Math.min(cp || 99999999, lc.low || 99999999, pc.low || 99999999);
-      if (cp && ((isB && (loP <= a.sl || hiP >= a.tp)) || (!isB && (hiP >= a.sl || loP <= a.tp)))) {
-        delete pcState.locked[s];
-      } else {
-        actList.push(s + " " + a.side + " @" + D + (+a.entry).toFixed(DEC[s]));
-      }
-    }
+    if (a && a.status === "ACTIVE") actList.push(s + " " + (a.pattern || a.side) + " @" + D + (+a.entry).toFixed(DEC[s]));
   });
-  document.getElementById("mob-active-strip").textContent = actList.length > 0 ? ("📝 PAPER ACTIVE (" + actList.length + "/2): " + actList.join(" | ")) : "📝 PAPER SETUPS: Scanning 10 pairs for S/R Liquidity Sweeps...";
+  document.getElementById("mob-active-strip").textContent = actList.length > 0 ? ("📐 PAPER ACTIVE (" + actList.length + "/2): " + actList.join(" | ")) : "📐 PAPER SETUPS: Scanning 10 pairs for W / M / Flag Patterns...";
 
   const sym = curSym, p = prices[sym], dec = DEC[sym];
-  const arr5 = candles[sym + "_5m"] || [], arrV = candles[sym + "_" + curTf] || arr5;
+  const arrV = candles[sym + "_" + curTf] || [];
   const act = pcState && pcState.locked && pcState.locked[sym];
 
-  if (!p || arr5.length < 32) return;
-  const look = arr5.slice(-32, -2);
-  const sup = Math.min.apply(null, look.map(function(c){ return c.low; }));
-  const res = Math.max.apply(null, look.map(function(c){ return c.high; }));
-
-  drawChart(sym, arrV, act, { sup: sup, res: res });
+  if (!p || arrV.length < 28) return;
+  const pat = scanPattern(arrV);
+  drawChart(sym, arrV, act, pat);
 
   document.getElementById("b-title").textContent = "⚡ " + sym + " (" + D + p.toFixed(dec) + ")";
   if (act && act.status === "ACTIVE") {
     if (lastSoundKey[sym] !== act.entry) { lastSoundKey[sym] = act.entry; testSiren(); }
-    const pts = act.side === "BUY" ? (p - act.entry) : (act.entry - p);
-    document.getElementById("b-stat").textContent = "📝 [PAPER] " + act.side + " (" + (pts >= 0 ? "+" : "") + pts.toFixed(dec) + ")";
+    document.getElementById("b-stat").textContent = "📐 " + (act.pattern || act.side);
     document.getElementById("mentor-box").innerHTML =
-      "<b>📝 [PAPER] " + act.side + " @ " + D + (+act.entry).toFixed(dec) + "</b><br>" +
-      "<b>SL:</b> <span style='color:#ff4d6d;'>" + D + (+act.sl).toFixed(dec) + "</span> | <b>TP:</b> <span style='color:#00e699;'>" + D + (+act.tp).toFixed(dec) + "</span>";
+      "<b>📐 [PAPER] " + (act.pattern || act.side) + " @ " + D + (+act.entry).toFixed(dec) + "</b><br>" +
+      "<b>SL:</b> <span style='color:#ff4d6d;'>" + D + (+act.sl).toFixed(dec) + "</span> | <b>2R TP:</b> <span style='color:#00e699;'>" + D + (+act.tp).toFixed(dec) + "</span>";
   } else {
-    document.getElementById("b-stat").textContent = "S/R Liquidity Mode";
-    const dRes = Math.abs(res - p), dSup = Math.abs(p - sup);
-    const guide = dSup <= dRes
-      ? "<b>Near Major Support (" + D + sup.toFixed(dec) + "):</b> Jab candle wick <b>" + D + sup.toFixed(dec) + "</b> ke neeche liquidity sweep karke <b>Green Close</b> de, tab <b>[PAPER] BUY</b>."
-      : "<b>Near Major Resistance (" + D + res.toFixed(dec) + "):</b> Jab candle wick <b>" + D + res.toFixed(dec) + "</b> ke upar liquidity sweep karke <b>Red Close</b> de, tab <b>[PAPER] SELL</b>.";
-    document.getElementById("mentor-box").innerHTML =
-      "<b>RES LIQ:</b> <span style='color:#ff4d6d;'>" + D + res.toFixed(dec) + "</span> | <b>SUP LIQ:</b> <span style='color:#00e699;'>" + D + sup.toFixed(dec) + "</span><br>" + guide;
+    document.getElementById("b-stat").textContent = pat.name;
+    const guide = pat.bias === "BUY"
+      ? "<b>W-Pattern (Double Bottom):</b> Neckline <b>" + D + pat.neck.toFixed(dec) + "</b> ke upar Green Close par <b>[PAPER] BUY</b>."
+      : (pat.bias === "SELL"
+          ? "<b>M-Pattern (Double Top):</b> Neckline <b>" + D + pat.neck.toFixed(dec) + "</b> ke neeche Red Close par <b>[PAPER] SELL</b>."
+          : "<b>Flag / Range:</b> High <b>" + D + pat.neck.toFixed(dec) + "</b> ya Low <b>" + D + pat.base.toFixed(dec) + "</b> breakout ka wait.");
+    document.getElementById("mentor-box").innerHTML = guide;
   }
 }
 
@@ -249,7 +255,7 @@ window.addEventListener("resize", render);
 refreshCandles(); pollPrices(); syncNow();
 setInterval(pollPrices, 1500);
 setInterval(refreshCandles, 20000);
-setInterval(syncNow, 15000);
+setInterval(syncNow, 10000);
 </script>
 </body>
 </html>
